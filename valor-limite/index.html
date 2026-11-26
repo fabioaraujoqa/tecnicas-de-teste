@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise de valor limite — gerador de casos de teste (CTFL 4.2.2)</title>
+<meta name="description" content="Informe as partições ordenadas e veja quais valores testar na análise de valor limite de 2 e de 3 valores, com cobertura. Gratuito, em português, baseado na seção 4.2.2 do syllabus ISTQB CTFL v4.0.1.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Análise de valor limite — gerador de casos de teste">
+<meta property="og:description" content="Informe as faixas, escolha 2 ou 3 valores e veja exatamente quais valores testar e por quê. Baseado no CTFL 4.2.2.">
+<meta property="og:url" content="https://tecnicas-de-teste.vercel.app/valor-limite/">
+<meta property="og:image" content="https://tecnicas-de-teste.vercel.app/og/valor-limite.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2324224A'/%3E%3Cpath d='M6 11h20M6 21h20M13 5v22' stroke='%23BDB2F7' stroke-width='2.5'/%3E%3Cpath d='M17 14l3 4 4-6' stroke='%23F07DB5' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+/* específico do valor limite */
+.var-card{border:1.5px solid var(--linha);border-radius:10px;background:var(--papel);padding:16px;margin-bottom:16px}
+.var-cab{display:grid;grid-template-columns:28px minmax(0,1.6fr) minmax(0,1fr) auto;gap:8px 10px;align-items:end}
+.var-cab .num{font-family:var(--mao);font-weight:700;color:var(--rosa);font-size:24px;line-height:38px;text-align:center}
+.var-cab .ord{display:flex;gap:2px;align-self:center}
+.mini-lbl{display:block;font-size:12.5px;font-weight:700;color:var(--tinta-2);margin-bottom:2px}
+@media (max-width:760px){.var-cab{grid-template-columns:28px minmax(0,1fr) auto}.var-cab .so-largo{grid-column:2/-1}}
+.parts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.part{display:grid;grid-template-columns:auto minmax(0,1fr) 104px 104px minmax(0,1.2fr) auto;gap:6px 10px;align-items:end;background:#fff;border:1.5px solid var(--linha);border-left-width:5px;border-radius:8px;padding:8px 10px}
+.part.valida{border-left-color:var(--lavanda)}
+.part.invalida{border-left-color:var(--rosa)}
+@media (max-width:900px){.part{grid-template-columns:auto 1fr 1fr auto}.part .c-nome,.part .c-esp{grid-column:1/-2}}
+.part .seg button{min-height:38px}
+.part .seg [data-valida="1"][aria-pressed=true]{background:var(--lavanda);color:var(--tinta);font-weight:700}
+.part .seg [data-valida="0"][aria-pressed=true]{background:var(--rosa);color:#fff;font-weight:700}
+.var-rodape{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.faixa-rapida{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:#fff;border:1.5px dashed var(--lavanda);border-radius:8px;padding:10px;margin-top:10px}
+.faixa-rapida input{width:110px}
+
+.versao{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:6px}
+.versao .contagem{font-size:15px;color:var(--tinta-2)}
+.versao .contagem b{color:var(--tinta)}
+details.porque{margin:12px 0 18px;border:1.5px solid var(--linha);border-radius:8px;background:var(--papel);padding:10px 14px}
+details.porque summary{cursor:pointer;font-weight:700}
+details.porque p{margin:8px 0;font-size:15px;max-width:75ch}
+table.mini{border-collapse:collapse;font-size:15px;margin:6px 0}
+table.mini th,table.mini td{border:1px solid var(--linha);padding:5px 10px;text-align:center}
+table.mini th{background:#fff}
+table.mini .achou{background:var(--rosa-clara);color:var(--rosa);font-weight:700}
+.analise{margin-top:8px}
+.analise h3{font-size:18px;margin:22px 0 2px}
+.analise h3:first-child{margin-top:4px}
+.val-ct{font-family:var(--mao);font-weight:700;font-size:20px;color:var(--azul-caneta)}
+.val-ct.inv{color:var(--rosa)}
+.tag-lim{font-size:12px;font-weight:700;background:var(--tinta);color:#fff;border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:2px}
+.legenda .marca{font-size:14px;padding:3px 5px 1px}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Técnicas de teste">
+  <div class="wrap nav-in">
+    <a class="logo" href="../">técnicas de teste</a>
+    <ul>
+      <li><a href="../particionamento/">Particionamento</a></li>
+      <li><a href="../valor-limite/" aria-current="page">Valor limite</a></li>
+      <li><a href="../tabela-decisao/">Tabela de decisão</a></li>
+      <li><a href="../transicao-estado/">Transição de estado</a></li>
+    </ul>
+  </div>
+</nav>
+<div class="wrap">
+
+<header class="topo">
+  <div>
+    <h1><span class="mao">técnica de teste caixa-preta</span>Análise de valor limite</h1>
+    <p>Defeitos gostam das bordas: um “&lt;” no lugar de “≤”, um limite esquecido. Informe as faixas e veja exatamente quais valores testar, na versão de 2 ou de 3 valores. Segue a seção 4.2.2 do syllabus ISTQB CTFL v4.0.1.</p>
+    <ol class="passos">
+      <li>Informe as partições ordenadas</li>
+      <li>Escolha 2 ou 3 valores</li>
+      <li>Teste os valores marcados</li>
+      <li>Exporte os casos de teste</li>
+    </ol>
+  </div>
+  <div class="acoes-topo">
+    <label class="sr" for="sel-exemplo">Ver um exemplo</label>
+    <select id="sel-exemplo">
+      <option value="">Ver um exemplo…</option>
+      <option value="idade">Idade para cadastro (18 a 65)</option>
+      <option value="desconto">Desconto por quantidade (várias faixas)</option>
+      <option value="nota">Nota da prova (uma casa decimal)</option>
+    </select>
+    <button class="btn leve" id="btn-abrir" type="button">Abrir projeto</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    <button class="btn leve" id="btn-salvar" type="button">Salvar projeto</button>
+    <button class="btn leve" id="btn-nova" type="button">Novo</button>
+  </div>
+</header>
+
+<main>
+  <section class="bloco editor" aria-labelledby="t-regra">
+    <h2 id="t-regra">Regra de negócio</h2>
+    <p class="sub">De onde vêm as faixas: história de usuário, critérios de aceite ou especificação.</p>
+    <div class="grade-regra">
+      <div>
+        <label class="campo" for="titulo">Título <span class="leve">(opcional)</span></label>
+        <input type="text" id="titulo" placeholder="Ex.: Idade para cadastro">
+      </div>
+      <div>
+        <label class="campo" for="historia">História de usuário ou critérios de aceite <span class="leve">(opcional)</span></label>
+        <textarea id="historia" placeholder="Como …, quero …, para …&#10;Critérios de aceite:&#10;1- …"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco editor" aria-labelledby="t-var">
+    <h2 id="t-var">Variáveis e partições <a class="ref" href="#ctfl-limites">CTFL 4.2.2</a></h2>
+    <p class="sub">A análise de valor limite só vale para partições <b>ordenadas</b>, como idade, quantidade ou preço. O mínimo e o máximo de cada partição são os seus valores-limite. Se você já fez o particionamento, use o botão “Usar na análise de valor limite” de lá.</p>
+    <div id="lista-var"></div>
+    <div class="linha-botoes no-print">
+      <button class="btn" type="button" id="add-var">Adicionar variável</button>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-val">
+    <h2 id="t-val">Valores para testar <a class="ref" href="#ctfl-versoes">CTFL 4.2.2</a></h2>
+    <div class="versao">
+      <div class="abas" role="tablist" aria-label="Versão da análise de valor limite">
+        <button role="tab" type="button" data-versao="2">2 valores</button>
+        <button role="tab" type="button" data-versao="3">3 valores</button>
+      </div>
+      <span class="contagem" id="contagem"></span>
+    </div>
+    <p class="sub" id="explica-versao" style="margin-top:10px"></p>
+    <details class="porque">
+      <summary>Por que a versão de 3 valores encontra mais defeitos?</summary>
+      <p>Exemplo do próprio syllabus: a regra é “x ≤ 10”, mas o código foi escrito como “x = 10”. O limite é 10.</p>
+      <table class="mini">
+        <thead><tr><th>Valor</th><th>Regra certa (x ≤ 10)</th><th>Código com defeito (x = 10)</th><th>Versão</th></tr></thead>
+        <tbody>
+          <tr><td>9</td><td>aceita</td><td class="achou">rejeita</td><td>só na de 3 valores</td></tr>
+          <tr><td>10</td><td>aceita</td><td>aceita</td><td>2 e 3 valores</td></tr>
+          <tr><td>11</td><td>rejeita</td><td>rejeita</td><td>2 e 3 valores</td></tr>
+        </tbody>
+      </table>
+      <p>Com 2 valores (10 e 11), os resultados batem e o defeito passa. O 9, que só a versão de 3 valores testa, revela o defeito.</p>
+    </details>
+    <div id="area-analise"></div>
+    <div class="exportar">
+      <span>Exportar:</span>
+      <button class="btn mini" type="button" data-exp="md">Markdown</button>
+      <button class="btn mini" type="button" data-exp="csv">CSV (Excel)</button>
+      <button class="btn mini" type="button" data-exp="feature">Gherkin (.feature)</button>
+      <button class="btn mini" type="button" data-exp="copiar">Copiar valores</button>
+      <button class="btn mini" type="button" data-exp="imprimir">Imprimir / PDF</button>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-ref" id="ctfl">
+    <h2 id="t-ref">O que o CTFL diz sobre a técnica</h2>
+    <p class="sub">Resumo da seção 4.2.2 (Análise de valor limite) do syllabus ISTQB Certified Tester Foundation Level v4.0.1, de 2024. No syllabus anterior, de 2018 (v3.1), o tema está na mesma seção 4.2.2.</p>
+    <div class="ctfl">
+      <section>
+        <h3>Objetivo de aprendizagem FL-4.2.2 (K3)</h3>
+        <p>Usar a análise de valor limite para derivar casos de teste. K3 significa aplicar a técnica, não só reconhecê-la.</p>
+      </section>
+      <section id="ctfl-limites">
+        <h3>A ideia</h3>
+        <p>A técnica exercita as fronteiras de partições de equivalência e só pode ser usada em partições <em>ordenadas</em>. O valor mínimo e o máximo de uma partição são os seus <em>valores-limite</em>.</p>
+      </section>
+      <section>
+        <h3>Por que nas bordas</h3>
+        <p>Desenvolvedores erram mais nos limites, e os defeitos típicos são limites deslocados (acima ou abaixo do lugar certo) ou esquecidos.</p>
+      </section>
+      <section id="ctfl-versoes">
+        <h3>Versão de 2 valores</h3>
+        <p>Para cada valor-limite, há dois itens de cobertura: o próprio <em>valor-limite</em> e o <em>vizinho mais próximo</em> que pertence à partição adjacente.</p>
+      </section>
+      <section>
+        <h3>Versão de 3 valores</h3>
+        <p>Para cada valor-limite, há três itens de cobertura: o <em>valor-limite</em> e os <em>dois vizinhos</em>. É mais rigorosa e pode encontrar defeitos que a de 2 valores deixa passar.</p>
+      </section>
+      <section>
+        <h3>Vizinho mais próximo</h3>
+        <p>Depende da precisão do dado: em inteiros, o vizinho de 10 é 9 ou 11; com uma casa decimal, é 9,9 ou 10,1. Por isso a ferramenta pergunta a precisão de cada variável.</p>
+      </section>
+      <section>
+        <h3>Cobertura</h3>
+        <p>Cobertura = valores-limite e vizinhos exercitados ÷ total de valores-limite e vizinhos identificados, em porcentagem. Valores repetidos contam uma vez só.</p>
+      </section>
+      <section>
+        <h3>Ligação com outras técnicas</h3>
+        <p>A análise de valor limite parte das partições do particionamento de equivalência (4.2.1). As duas costumam ser usadas juntas: uma testa o “miolo” de cada partição, a outra testa as bordas.</p>
+      </section>
+    </div>
+    <p class="fontes">Fontes:
+      <a href="https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf" target="_blank" rel="noopener">ISTQB CTFL Syllabus v4.0.1 (PDF)</a>,
+      <a href="https://bstqb.org.br/b9/sobre-ctfl" target="_blank" rel="noopener">BSTQB — CTFL em português</a>,
+      <a href="https://istqb-glossary.page/pt/" target="_blank" rel="noopener">Glossário ISTQB em português</a>.
+    </p>
+  </section>
+</main>
+
+<footer>Ferramenta gratuita para estudar e aplicar técnicas de teste. Os dados ficam salvos só neste navegador; use “Salvar projeto” para guardar um arquivo. ISTQB® e CTFL são marcas do International Software Testing Qualifications Board; esta ferramenta não é oficial nem afiliada ao ISTQB.</footer>
+</div>
+
+<script src="../assets/comum.js"></script>
+<script src="../assets/particoes.js"></script>
+<script>
+{
+"use strict";
+const { esc, $, uid, aviso, nomeArquivo, baixar, copiar, abrirArquivoJSON, armazenamento, gravadorAtrasado, transferencia, lerNumero, fmtNumero, arred } = TT;
+const P = TT.particoes;
+const CHAVE = "tecnicas-de-teste:valor-limite:v1";
+const REF = "Técnica: análise de valor limite (ISTQB CTFL v4.0.1, seção 4.2.2, objetivo FL-4.2.2, K3)";
+
+/* ---------- exemplos ---------- */
+const pn = (de, ate, valida, esperado, nome) => ({ id: uid(), nome: nome || "", de, ate, valida, esperado: esperado || "" });
+const EXEMPLOS = {
+  idade: () => ({
+    titulo: "Idade para cadastro",
+    historia: "Como empresa,\nquero aceitar cadastros apenas de pessoas entre 18 e 65 anos,\npara cumprir as regras do seguro.",
+    versao: 2, executados: {},
+    variaveis: [{ id: uid(), nome: "Idade", casas: 0, particoes: [
+      pn("", "17", false, "Rejeitar: idade abaixo do mínimo"),
+      pn("18", "65", true, "Aceitar cadastro"),
+      pn("66", "", false, "Rejeitar: idade acima do máximo")
+    ]}]
+  }),
+  desconto: () => ({
+    titulo: "Desconto por quantidade",
+    historia: "Critérios de aceite:\n1- De 1 a 9 unidades: sem desconto.\n2- De 10 a 49 unidades: 5% de desconto.\n3- De 50 a 100 unidades: 10% de desconto.\n4- O limite por pedido é 100 unidades.",
+    versao: 2, executados: {},
+    variaveis: [{ id: uid(), nome: "Quantidade", casas: 0, particoes: [
+      pn("", "0", false, "Mostrar “quantidade inválida”"),
+      pn("1", "9", true, "Sem desconto"),
+      pn("10", "49", true, "5% de desconto"),
+      pn("50", "100", true, "10% de desconto"),
+      pn("101", "", false, "Mostrar “limite de 100 unidades”")
+    ]}]
+  }),
+  nota: () => ({
+    titulo: "Nota da prova",
+    historia: "Critérios de aceite:\n1- A nota vai de 0,0 a 10,0, com uma casa decimal.\n2- Nota a partir de 6,0: aprovado.\n3- Nota abaixo de 6,0: reprovado.",
+    versao: 3, executados: {},
+    variaveis: [{ id: uid(), nome: "Nota", casas: 1, particoes: [
+      pn("", "-0,1", false, "Rejeitar: nota inválida"),
+      pn("0,0", "5,9", true, "Reprovado"),
+      pn("6,0", "10,0", true, "Aprovado"),
+      pn("10,1", "", false, "Rejeitar: nota inválida")
+    ]}]
+  })
+};
+const vazio = () => ({ titulo: "", historia: "", versao: 2, executados: {}, variaveis: [] });
+function normalizar(o){
+  if(!o || typeof o !== "object" || !Array.isArray(o.variaveis)) return null;
+  return {
+    titulo: String(o.titulo || ""), historia: String(o.historia || ""),
+    versao: Number(o.versao) === 3 ? 3 : 2,
+    executados: (o.executados && typeof o.executados === "object") ? o.executados : {},
+    variaveis: o.variaveis.map(v => ({
+      id: String(v.id || uid()), nome: String(v.nome || ""),
+      casas: [0,1,2,3].includes(Number(v.casas)) ? Number(v.casas) : 0,
+      particoes: (Array.isArray(v.particoes) ? v.particoes : []).map(p => ({
+        id: String(p.id || uid()), nome: String(p.nome || ""), de: String(p.de ?? ""), ate: String(p.ate ?? ""),
+        valida: p.valida !== false, esperado: String(p.esperado || "")
+      }))
+    }))
+  };
+}
+
+let S = normalizar(armazenamento.ler(CHAVE)) || vazio();
+const UI = { faixaAberta: null };
+const salvarLocal = gravadorAtrasado(CHAVE, () => S);
+const achaVar = id => S.variaveis.find(v => v.id === id);
+
+/* ---------- análise ---------- */
+function valoresLimite(v, versao){
+  const casas = v.casas, st = P.passo(casas), f = n => fmtNumero(n, casas);
+  const ps = P.ordenar(v);
+  const mapa = new Map();
+  const add = (valor, motivo, limite, juncao) => {
+    valor = arred(valor, casas);
+    const k = String(valor);
+    if(!mapa.has(k)) mapa.set(k, { valor, motivos: [], limite: false, juncao });
+    const it = mapa.get(k);
+    if(!it.motivos.includes(motivo)) it.motivos.push(motivo);
+    if(limite) it.limite = true;
+  };
+  ps.forEach((p, i) => {
+    const rot = P.rotulo(p, casas);
+    if(p._de !== null){
+      const b = p._de;
+      add(b, `limite mínimo de “${rot}”`, true, i);
+      add(b - st, `vizinho de ${f(b)}`, false, i);
+      if(versao === 3) add(b + st, `vizinho de ${f(b)}`, false, i);
+    }
+    if(p._ate !== null){
+      const b = p._ate;
+      add(b, `limite máximo de “${rot}”`, true, i + 1);
+      add(b + st, `vizinho de ${f(b)}`, false, i + 1);
+      if(versao === 3) add(b - st, `vizinho de ${f(b)}`, false, i + 1);
+    }
+  });
+  return [...mapa.values()].sort((a, b) => a.valor - b.valor).map(it => {
+    const p = P.particaoDe(v, it.valor);
+    return {
+      ...it, texto: f(it.valor),
+      particao: p ? P.rotulo(p, casas) : null,
+      valida: p ? p.valida : false,
+      esperado: p ? (p.esperado.trim() || (p.valida ? "Aceitar" : "Rejeitar")) : "Não definido: o valor está fora das partições",
+      chave: v.id + ":" + it.valor
+    };
+  });
+}
+
+function calcular(){
+  const R = { porVar: {}, prontas: [], total: 0, feitos: 0, contagem: { 2: 0, 3: 0 } };
+  S.variaveis.forEach(v => {
+    const pr = P.validar(v);
+    if(!v.nome.trim()) pr.erros.unshift("Dê um nome à variável.");
+    const temLimite = v.particoes.some(p => lerNumero(p.de) !== null || lerNumero(p.ate) !== null);
+    if(!pr.erros.length && v.particoes.length && !temLimite) pr.erros.push(`“${v.nome || "Variável"}” não tem nenhum limite numérico. Preencha “De” ou “Até”.`);
+    R.porVar[v.id] = pr;
+    if(!pr.erros.length){
+      const itens = valoresLimite(v, S.versao);
+      itens.forEach(it => it.executado = !!S.executados[it.chave]);
+      R.prontas.push({ v, itens });
+      R.total += itens.length;
+      R.feitos += itens.filter(it => it.executado).length;
+      R.contagem[2] += valoresLimite(v, 2).length;
+      R.contagem[3] += valoresLimite(v, 3).length;
+    }
+  });
+  return R;
+}
+
+/* ---------- render: editor ---------- */
+const PREC = [["0","inteiros"],["1","1 casa decimal"],["2","2 casas decimais"],["3","3 casas decimais"]];
+function renderEditor(){
+  $("#titulo").value = S.titulo;
+  $("#historia").value = S.historia;
+  const area = $("#lista-var");
+  if(!S.variaveis.length){
+    area.innerHTML = `<div class="vazio"><p>Adicione uma variável numérica, como “Idade”, e informe a faixa válida. Ou abra um exemplo para ver como fica.</p>
+      <div class="botoes">
+        <button class="btn" type="button" data-exemplo="idade">Idade (18 a 65)</button>
+        <button class="btn" type="button" data-exemplo="desconto">Desconto por quantidade</button>
+        <button class="btn" type="button" data-exemplo="nota">Nota de 0,0 a 10,0</button>
+      </div></div>`;
+    return;
+  }
+  area.innerHTML = S.variaveis.map((v, i) => {
+    const id = esc(v.id);
+    return `<article class="var-card" data-var="${id}" aria-label="Variável ${i + 1}">
+      <div class="var-cab">
+        <span class="num" aria-hidden="true">${i + 1}</span>
+        <div><label class="mini-lbl" for="vn-${id}">Nome da variável</label>
+          <input type="text" id="vn-${id}" data-campo="nome" value="${esc(v.nome)}" placeholder="Ex.: Idade"></div>
+        <div class="so-largo"><label class="mini-lbl" for="vc-${id}">Precisão (define o vizinho)</label>
+          <select id="vc-${id}" data-campo="casas">${PREC.map(([val, t]) => `<option value="${val}"${String(v.casas) === val ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+        <div class="ord">
+          <button class="icone" type="button" data-mover-var="-1" aria-label="Mover variável ${i + 1} para cima" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="icone" type="button" data-mover-var="1" aria-label="Mover variável ${i + 1} para baixo" ${i === S.variaveis.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="icone" type="button" data-remover-var aria-label="Remover variável ${i + 1}">✕</button>
+        </div>
+      </div>
+      <ol class="parts">${v.particoes.map((p, j) => linhaParticao(v, p, j)).join("")}</ol>
+      ${UI.faixaAberta === v.id ? `<div class="faixa-rapida">
+          <div><label class="mini-lbl" for="fr-min-${id}">Mínimo válido</label><input type="text" inputmode="decimal" id="fr-min-${id}" placeholder="18"></div>
+          <div><label class="mini-lbl" for="fr-max-${id}">Máximo válido</label><input type="text" inputmode="decimal" id="fr-max-${id}" placeholder="65"></div>
+          <button class="btn primario" type="button" data-criar-faixa>Criar partições</button>
+          ${v.particoes.length ? `<button class="btn leve" type="button" data-fechar-faixa>Cancelar</button>` : ""}
+          <p class="dica" style="flex-basis:100%;margin:0">Cria três partições: abaixo do mínimo (inválida), a faixa válida e acima do máximo (inválida). Para mais faixas, como descontos por quantidade, adicione partições depois.</p>
+        </div>` : ""}
+      <div class="var-rodape">
+        <button class="btn mini" type="button" data-add-part>Adicionar partição</button>
+        <button class="btn mini leve" type="button" data-abrir-faixa>Criar a partir da faixa válida</button>
+      </div>
+      <ul class="avisos" data-avisos="${id}"></ul>
+    </article>`;
+  }).join("");
+}
+function linhaParticao(v, p, j){
+  const id = esc(p.id);
+  return `<li class="part ${p.valida ? "valida" : "invalida"}" data-part="${id}">
+    <div><span class="mini-lbl">Partição ${j + 1}</span><div class="seg" role="group" aria-label="Partição ${j + 1} é válida ou inválida">
+      <button type="button" class="sim" data-valida="1" aria-pressed="${p.valida}">Válida</button>
+      <button type="button" class="nao" data-valida="0" aria-pressed="${!p.valida}">Inválida</button></div></div>
+    <div class="c-nome"><label class="mini-lbl" for="pn-${id}">Nome <span class="leve">(opcional)</span></label>
+      <input type="text" id="pn-${id}" data-pcampo="nome" value="${esc(p.nome)}" placeholder="${esc(P.faixa(p, v.casas))}"></div>
+    <div><label class="mini-lbl" for="pd-${id}">De</label><input type="text" inputmode="decimal" id="pd-${id}" data-pcampo="de" value="${esc(p.de)}" placeholder="sem limite"></div>
+    <div><label class="mini-lbl" for="pa-${id}">Até</label><input type="text" inputmode="decimal" id="pa-${id}" data-pcampo="ate" value="${esc(p.ate)}" placeholder="sem limite"></div>
+    <div class="c-esp"><label class="mini-lbl" for="pe-${id}">Resultado esperado <span class="leve">(opcional)</span></label>
+      <input type="text" id="pe-${id}" data-pcampo="esperado" value="${esc(p.esperado)}" placeholder="${p.valida ? "Ex.: Aceitar" : "Ex.: Mostrar erro"}"></div>
+    <button class="icone" type="button" data-remover-part aria-label="Remover partição ${j + 1}">✕</button>
+  </li>`;
+}
+
+/* ---------- render: análise ---------- */
+function renderAnalise(R){
+  document.querySelectorAll("[data-versao]").forEach(b => b.setAttribute("aria-selected", String(Number(b.dataset.versao) === S.versao)));
+  $("#contagem").innerHTML = R.prontas.length ? `2 valores: <b>${R.contagem[2]}</b> itens de cobertura. 3 valores: <b>${R.contagem[3]}</b>.` : "";
+  $("#explica-versao").innerHTML = S.versao === 2
+    ? "Para cada valor-limite: o próprio limite e o <b>vizinho</b> que fica na partição ao lado."
+    : "Para cada valor-limite: o próprio limite e os <b>dois vizinhos</b>, um de cada lado.";
+
+  S.variaveis.forEach(v => {
+    const el = document.querySelector(`[data-avisos="${CSS.escape(v.id)}"]`);
+    if(!el) return;
+    const pr = R.porVar[v.id];
+    el.innerHTML = pr.erros.map(e => `<li class="lacuna">${esc(e)}</li>`).join("") + pr.avisos.map(a => `<li>${esc(a)}</li>`).join("");
+  });
+
+  const area = $("#area-analise");
+  if(!R.prontas.length){
+    area.innerHTML = `<p class="vazio-lista">${S.variaveis.length ? "Corrija os pontos marcados nas variáveis para ver os valores." : "Os valores aparecem quando houver pelo menos uma variável com partições."}</p>`;
+    return;
+  }
+  const pct = R.total ? Math.round(R.feitos / R.total * 100) : 0;
+  let h = `<div class="cobertura">
+    <span class="pct">${pct}%</span>
+    <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Cobertura de valor limite"><i style="width:${pct}%"></i></div>
+    <p>${R.feitos} de ${R.total} valores-limite e vizinhos exercitados (versão de ${S.versao} valores). Marque os testes executados na tabela.</p>
+  </div><div class="analise">`;
+  R.prontas.forEach(({ v, itens }) => {
+    const marcas = {};
+    itens.forEach(it => {
+      (marcas[it.juncao] = marcas[it.juncao] || []).push({
+        valor: it.valor,
+        classe: [it.valida ? "" : "invalida", it.limite ? "limite" : "", it.executado ? "feito" : ""].join(" ").trim(),
+        titulo: it.motivos.join("; ")
+      });
+    });
+    const feitos = itens.filter(i => i.executado).length;
+    h += `<h3>${esc(v.nome)} <span class="leve" style="font-size:15px">${feitos}/${itens.length} exercitados</span></h3>`;
+    h += P.regua(v, { marcas });
+    h += `<div style="overflow-x:auto"><table class="ct"><thead><tr><th scope="col">Valor</th><th scope="col">Partição</th><th scope="col">Por que testar</th><th scope="col">Resultado esperado</th><th scope="col">Executado</th></tr></thead><tbody>`;
+    itens.forEach(it => {
+      h += `<tr class="${it.executado ? "feito" : ""}">
+        <td><span class="val-ct${it.valida ? "" : " inv"}">${esc(it.texto)}</span>${it.limite ? `<span class="tag-lim">limite</span>` : ""}</td>
+        <td>${it.particao ? `${esc(it.particao)} <span class="selo ${it.valida ? "valida" : "invalida"}">${it.valida ? "válida" : "inválida"}</span>` : `<span class="irr">fora das partições</span>`}</td>
+        <td>${esc(it.motivos.join("; "))}</td>
+        <td>${esc(it.esperado)}</td>
+        <td><input type="checkbox" data-exec="${esc(it.chave)}" ${it.executado ? "checked" : ""} aria-label="Marcar o valor ${esc(it.texto)} como testado"></td>
+      </tr>`;
+    });
+    h += `</tbody></table></div>`;
+  });
+  h += `</div><div class="legenda">
+    <span><span class="marca limite">10</span> valor-limite (sublinhado)</span>
+    <span><span class="marca">11</span> vizinho em partição válida</span>
+    <span><span class="marca invalida">9</span> em partição inválida</span>
+    <span><span class="marca feito">12</span> já testado</span>
+  </div>`;
+  area.innerHTML = h;
+}
+
+let ultimo = null;
+function render(){
+  const R = calcular();
+  ultimo = R;
+  renderAnalise(R);
+  salvarLocal();
+}
+function renderTudo(){ renderEditor(); render(); }
+
+/* ---------- exportação ---------- */
+function exportarMarkdown(R){
+  const md = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+  let t = `# ${S.titulo || "Análise de valor limite"}\n\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "> " + l).join("\n") + "\n\n";
+  t += `_${REF}_\n\nVersão: ${S.versao} valores. Cobertura: ${R.feitos}/${R.total} (${R.total ? Math.round(R.feitos / R.total * 100) : 0}%)\n\n`;
+  R.prontas.forEach(({ v, itens }) => {
+    t += `## ${md(v.nome)}\n\nPartições: ${P.ordenar(v).map(p => `${md(P.rotulo(p, v.casas))} (${p.valida ? "válida" : "inválida"})`).join(", ")}\n\n`;
+    t += `| Valor | Partição | Por que testar | Resultado esperado | Executado |\n|---|---|---|---|:-:|\n`;
+    itens.forEach(it => t += `| **${md(it.texto)}**${it.limite ? " (limite)" : ""} | ${md(it.particao || "fora das partições")} | ${md(it.motivos.join("; "))} | ${md(it.esperado)} | ${it.executado ? "✔" : ""} |\n`);
+    t += "\n";
+  });
+  return t;
+}
+function exportarCSV(R){
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const L = [["Variável", "Valor", "É limite", "Partição", "Tipo", "Por que testar", "Resultado esperado", "Executado"].map(q).join(";")];
+  R.prontas.forEach(({ v, itens }) => itens.forEach(it => L.push([v.nome, it.texto, it.limite ? "sim" : "não", it.particao || "fora das partições", it.particao ? (it.valida ? "válida" : "inválida") : "", it.motivos.join("; "), it.esperado, it.executado ? "sim" : "não"].map(q).join(";"))));
+  L.push(""); L.push(q(REF + ` - versão de ${S.versao} valores`));
+  return "﻿" + L.join("\r\n");
+}
+function exportarGherkin(R){
+  const limpa = s => String(s).replace(/[<>|]/g, "").trim();
+  let t = `# language: pt\n# ${REF}\n# Versão de ${S.versao} valores\n\nFuncionalidade: ${S.titulo || "Análise de valor limite"}\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "  " + l).join("\n") + "\n";
+  R.prontas.forEach(({ v, itens }) => {
+    t += `\n  Esquema do Cenário: ${limpa(v.nome)} nos limites - <valor>\n    Dado que "${v.nome.replace(/"/g, "'")}" é <valor>\n    Então o resultado deve ser "<resultado esperado>"\n\n    Exemplos:\n`;
+    const cab = ["valor", "partição", "resultado esperado"];
+    const linhas = itens.map(it => [it.texto, it.particao || "fora das partições", it.esperado].map(limpa));
+    const larg = cab.map((c, i) => Math.max(c.length, ...linhas.map(l => l[i].length)));
+    const fmt = l => "      | " + l.map((x, i) => x.padEnd(larg[i])).join(" | ") + " |\n";
+    t += fmt(cab); linhas.forEach(l => t += fmt(l));
+  });
+  return t;
+}
+function textoValores(R){
+  return R.prontas.map(({ v, itens }) => `${v.nome} (versão de ${S.versao} valores)\n` + itens.map(it => `  ${it.texto}${it.limite ? " (limite)" : ""}: ${it.particao || "fora das partições"} -> ${it.esperado}`).join("\n")).join("\n\n");
+}
+
+/* ---------- eventos ---------- */
+function novaVariavel(){ const v = { id: uid(), nome: "", casas: 0, particoes: [] }; UI.faixaAberta = v.id; return v; }
+
+$("#titulo").addEventListener("input", e => { S.titulo = e.target.value; salvarLocal(); });
+$("#historia").addEventListener("input", e => { S.historia = e.target.value; salvarLocal(); });
+$("#add-var").addEventListener("click", () => {
+  const v = novaVariavel(); S.variaveis.push(v); renderTudo();
+  document.getElementById("vn-" + v.id)?.focus();
+});
+
+document.addEventListener("input", e => {
+  const card = e.target.closest("[data-var]"); if(!card) return;
+  const v = achaVar(card.dataset.var); if(!v) return;
+  const li = e.target.closest("[data-part]");
+  if(li && e.target.dataset.pcampo){
+    const p = v.particoes.find(x => x.id === li.dataset.part); if(!p) return;
+    p[e.target.dataset.pcampo] = e.target.value;
+    if(e.target.dataset.pcampo === "de" || e.target.dataset.pcampo === "ate"){
+      const nome = document.getElementById("pn-" + p.id); if(nome) nome.placeholder = P.faixa(p, v.casas);
+    }
+    render(); return;
+  }
+  if(e.target.dataset.campo === "nome"){ v.nome = e.target.value; render(); }
+});
+document.addEventListener("change", e => {
+  if(e.target.dataset.exec !== undefined){
+    if(e.target.checked) S.executados[e.target.dataset.exec] = true; else delete S.executados[e.target.dataset.exec];
+    render(); return;
+  }
+  const card = e.target.closest("[data-var]"); if(!card) return;
+  const v = achaVar(card.dataset.var); if(!v) return;
+  if(e.target.dataset.campo === "casas"){ v.casas = Number(e.target.value); renderTudo(); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.exemplo){ carregarExemplo(b.dataset.exemplo); return; }
+  if(b.dataset.versao){ S.versao = Number(b.dataset.versao); render(); return; }
+  if(b.dataset.exp){ exportar(b.dataset.exp); return; }
+  const card = b.closest("[data-var]"); if(!card) return;
+  const v = achaVar(card.dataset.var); if(!v) return;
+  const iv = S.variaveis.indexOf(v);
+  if(b.hasAttribute("data-remover-var")){
+    if((v.nome || v.particoes.length) && !confirm(`Remover a variável “${v.nome || "sem nome"}”?`)) return;
+    S.variaveis.splice(iv, 1); renderTudo(); return;
+  }
+  if(b.dataset.moverVar){
+    const j = iv + Number(b.dataset.moverVar);
+    if(j >= 0 && j < S.variaveis.length){ [S.variaveis[iv], S.variaveis[j]] = [S.variaveis[j], S.variaveis[iv]]; renderTudo(); }
+    return;
+  }
+  if(b.hasAttribute("data-add-part")){
+    const p = { id: uid(), nome: "", de: "", ate: "", valida: true, esperado: "" };
+    v.particoes.push(p); renderTudo(); document.getElementById("pd-" + p.id)?.focus(); return;
+  }
+  if(b.hasAttribute("data-abrir-faixa")){ UI.faixaAberta = v.id; renderTudo(); document.getElementById("fr-min-" + v.id)?.focus(); return; }
+  if(b.hasAttribute("data-fechar-faixa")){ UI.faixaAberta = null; renderTudo(); return; }
+  if(b.hasAttribute("data-criar-faixa")){
+    const min = lerNumero(document.getElementById("fr-min-" + v.id).value), max = lerNumero(document.getElementById("fr-max-" + v.id).value);
+    if(min === null || max === null){ aviso("Informe o mínimo e o máximo válidos."); return; }
+    if(min > max){ aviso("O mínimo precisa ser menor ou igual ao máximo."); return; }
+    v.particoes = P.deFaixaValida(min, max, v.casas, uid).map(({ valor, ...p }) => p);
+    UI.faixaAberta = null; renderTudo(); aviso("Partições criadas.");
+    return;
+  }
+  const li = b.closest("[data-part]");
+  if(li){
+    const p = v.particoes.find(x => x.id === li.dataset.part); if(!p) return;
+    if(b.hasAttribute("data-remover-part")){ v.particoes = v.particoes.filter(x => x !== p); renderTudo(); return; }
+    if(b.dataset.valida){
+      p.valida = b.dataset.valida === "1";
+      li.className = `part ${p.valida ? "valida" : "invalida"}`;
+      li.querySelectorAll("[data-valida]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.valida === b.dataset.valida)));
+      render();
+    }
+  }
+});
+
+function exportar(tipo){
+  const R = ultimo;
+  if(tipo === "imprimir"){ window.print(); return; }
+  if(!R || !R.prontas.length){ aviso("Cadastre as partições antes de exportar."); return; }
+  const nome = ext => nomeArquivo(S.titulo, "valor-limite", ext);
+  if(tipo === "md"){ baixar(exportarMarkdown(R), nome("md"), "text/markdown;charset=utf-8"); aviso("Markdown exportado."); }
+  if(tipo === "csv"){ baixar(exportarCSV(R), nome("csv"), "text/csv;charset=utf-8"); aviso("CSV exportado."); }
+  if(tipo === "feature"){ baixar(exportarGherkin(R), nome("feature"), "text/plain;charset=utf-8"); aviso("Gherkin exportado."); }
+  if(tipo === "copiar") copiar(textoValores(R), "Valores copiados.");
+}
+function carregarExemplo(nome){
+  if(S.variaveis.length && !confirm("Abrir o exemplo substitui o que está na tela. Continuar?")){ $("#sel-exemplo").value = ""; return; }
+  S = EXEMPLOS[nome](); UI.faixaAberta = null; $("#sel-exemplo").value = "";
+  renderTudo(); aviso("Exemplo carregado.");
+}
+$("#sel-exemplo").addEventListener("change", e => { if(e.target.value) carregarExemplo(e.target.value); });
+$("#btn-nova").addEventListener("click", () => {
+  if(S.variaveis.length && !confirm("Começar do zero apaga o que está neste navegador. Salve o projeto antes se quiser guardá-lo. Continuar?")) return;
+  S = vazio(); UI.faixaAberta = null; renderTudo();
+});
+$("#btn-salvar").addEventListener("click", () => {
+  baixar(JSON.stringify({ formato: "tecnicas-de-teste/valor-limite", versao_arquivo: 1, ...S }, null, 2), nomeArquivo(S.titulo, "valor-limite", "json"), "application/json");
+  aviso("Projeto salvo.");
+});
+$("#btn-abrir").addEventListener("click", () => $("#arquivo").click());
+abrirArquivoJSON($("#arquivo"), dados => {
+  const novo = normalizar(dados);
+  if(!novo){ aviso("Esse arquivo não é um projeto de valor limite."); return; }
+  S = novo; UI.faixaAberta = null; renderTudo(); aviso("Projeto aberto.");
+});
+
+/* recebe uma variável do particionamento */
+const recebido = transferencia.receber();
+if(recebido && recebido.tipo === "variavel" && recebido.variavel){
+  const rv = recebido.variavel;
+  if(rv.tipo === "cat"){
+    aviso("A análise de valor limite só vale para partições ordenadas (numéricas).");
+  }else{
+    S.variaveis.push({ id: uid(), nome: rv.nome || "Variável", casas: Number(rv.casas) || 0,
+      particoes: (rv.particoes || []).map(p => ({ id: uid(), nome: String(p.nome || ""), de: String(p.de ?? ""), ate: String(p.ate ?? ""), valida: p.valida !== false, esperado: String(p.esperado || "") })) });
+    setTimeout(() => aviso(`“${rv.nome}” veio do particionamento com ${(rv.particoes || []).length} partições.`), 50);
+  }
+}
+renderTudo();
+}
+</script>
+</body>
+</html>

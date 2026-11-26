@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de transição de estado — gerador de casos de teste (CTFL 4.2.4)</title>
+<meta name="description" content="Cadastre estados, eventos e transições, veja o diagrama e a tabela de estados e gere casos de teste para os três critérios de cobertura do CTFL. Gratuito, em português, baseado na seção 4.2.4 do syllabus ISTQB CTFL v4.0.1.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Transição de estado — gerador de casos de teste">
+<meta property="og:description" content="Estados, eventos e transições viram diagrama, tabela de estados e casos de teste para todos os estados, transições válidas e todas as transições. Baseado no CTFL 4.2.4.">
+<meta property="og:url" content="https://tecnicas-de-teste.vercel.app/transicao-estado/">
+<meta property="og:image" content="https://tecnicas-de-teste.vercel.app/og/transicao-estado.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2324224A'/%3E%3Cpath d='M6 11h20M6 21h20M13 5v22' stroke='%23BDB2F7' stroke-width='2.5'/%3E%3Cpath d='M17 14l3 4 4-6' stroke='%23F07DB5' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+/* específico da transição de estado */
+.mini-lbl{display:block;font-size:12.5px;font-weight:700;color:var(--tinta-2);margin-bottom:2px}
+.nomes{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.nomes li{display:flex;gap:6px;align-items:center}
+.nomes li .n{font-family:var(--mao);font-weight:700;color:var(--rosa);width:22px;text-align:center;flex:none}
+.inicial{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px;flex-wrap:wrap}
+.trans{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1fr) auto;gap:6px 10px;align-items:end;background:var(--papel);border:1.5px solid var(--linha);border-radius:8px;padding:8px 10px}
+.tr.incompleta{border-color:var(--rosa);border-style:dashed}
+.tr select{width:100%}
+@media (max-width:900px){.tr{grid-template-columns:1fr 1fr auto}.tr .c-para{grid-column:1/-2}}
+
+.diagrama{border:1.5px solid var(--tinta);border-radius:8px;background:#fff;padding:12px;overflow-x:auto;min-height:120px;display:flex;justify-content:center;align-items:center}
+.diagrama{justify-content:flex-start}
+.diagrama svg{max-width:none!important;width:auto!important;height:auto;margin:0 auto}
+.diagrama .carregando{color:var(--tinta-2);font-size:15px}
+.modelo h3{font-size:17px;margin:20px 0 8px}
+.modelo h3:first-child{margin-top:0}
+table.st{border-collapse:collapse;min-width:100%;font-size:15px}
+table.st th,table.st td{border:1px solid var(--tinta);padding:0;text-align:center;vertical-align:middle}
+table.st tr:first-child > *{border-top:none}
+table.st tr > *:first-child{border-left:none}
+table.st tr > *:last-child{border-right:none}
+table.st tbody tr:last-child > *{border-bottom:none}
+table.st thead th{background:var(--lavanda);padding:8px 10px;font-weight:700;min-width:120px}
+table.st tbody th{background:var(--lavanda);padding:8px 12px;text-align:left;font-weight:700;white-space:nowrap;position:sticky;left:0}
+table.st th.canto{background:#fff;font-weight:400;font-size:13px;color:var(--tinta-2);position:sticky;left:0}
+table.st td.ok{padding:6px 8px}
+.destino{font-family:var(--mao);font-weight:700;color:var(--azul-caneta);font-size:18px;line-height:1.15;display:block}
+.destino + .destino{margin-top:6px}
+.det{display:block;font-size:12.5px;color:var(--tinta-2);font-family:var(--fonte);font-weight:400}
+.cel-inv{width:100%;min-height:46px;border:none;cursor:pointer;color:#9C99B5;background:repeating-linear-gradient(45deg,#fff 0 7px,#ECEAF3 7px 9px);font-size:13px}
+.cel-inv:hover{background:var(--rosa-clara);color:var(--rosa)}
+.cel-inv .mais{display:none}
+.cel-inv:hover .mais,.cel-inv:focus-visible .mais{display:inline}
+.cel-inv:hover .traco,.cel-inv:focus-visible .traco{display:none}
+.inicio-tag{font-size:11.5px;font-weight:700;background:var(--tinta);color:#fff;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+
+.criterios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 18px}
+@media (max-width:760px){.criterios{grid-template-columns:1fr}}
+.crit{border:1.5px solid var(--linha);border-radius:10px;padding:12px 14px;background:var(--papel);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.crit[aria-pressed=true]{border:2px solid var(--tinta);background:#fff}
+.crit .t{font-weight:700;font-size:15.5px}
+.crit .d{font-size:13.5px;color:var(--tinta-2)}
+.crit .n{font-family:var(--mao);font-weight:700;font-size:26px;color:var(--rosa);line-height:1}
+.crit .n small{font-family:var(--fonte);font-size:13px;color:var(--tinta-2);font-weight:400}
+.crit .barra{height:9px}
+table.ct ol{padding-left:22px}
+table.ct ol li{margin:2px 0}
+.passo-inv{color:var(--rosa)}
+.est{font-weight:700}
+.evt{font-family:var(--mao);font-weight:700;color:var(--azul-caneta);font-size:17px}
+.passo-inv .evt{color:var(--rosa)}
+.btn-ver[aria-pressed=true]{background:var(--rosa);border-color:var(--rosa);color:#fff}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Técnicas de teste">
+  <div class="wrap nav-in">
+    <a class="logo" href="../">técnicas de teste</a>
+    <ul>
+      <li><a href="../particionamento/">Particionamento</a></li>
+      <li><a href="../valor-limite/">Valor limite</a></li>
+      <li><a href="../tabela-decisao/">Tabela de decisão</a></li>
+      <li><a href="../transicao-estado/" aria-current="page">Transição de estado</a></li>
+    </ul>
+  </div>
+</nav>
+<div class="wrap">
+
+<header class="topo">
+  <div>
+    <h1><span class="mao">técnica de teste caixa-preta</span>Transição de estado</h1>
+    <p>Para sistemas que mudam de comportamento conforme o estado em que estão: pedidos, logins, players, máquinas. Cadastre estados, eventos e transições e gere os testes para cada critério de cobertura. Segue a seção 4.2.4 do syllabus ISTQB CTFL v4.0.1.</p>
+    <ol class="passos">
+      <li>Liste estados e eventos</li>
+      <li>Ligue as transições</li>
+      <li>Confira diagrama e tabela de estados</li>
+      <li>Escolha o critério e exporte os testes</li>
+    </ol>
+  </div>
+  <div class="acoes-topo">
+    <label class="sr" for="sel-exemplo">Ver um exemplo</label>
+    <select id="sel-exemplo">
+      <option value="">Ver um exemplo…</option>
+      <option value="pedido">Pedido de e-commerce</option>
+      <option value="login">Login com bloqueio (com guardas)</option>
+      <option value="player">Player de música</option>
+    </select>
+    <button class="btn leve" id="btn-abrir" type="button">Abrir projeto</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    <button class="btn leve" id="btn-salvar" type="button">Salvar projeto</button>
+    <button class="btn leve" id="btn-nova" type="button">Novo</button>
+  </div>
+</header>
+
+<main>
+  <section class="bloco editor" aria-labelledby="t-regra">
+    <h2 id="t-regra">Regra de negócio</h2>
+    <p class="sub">De onde vêm os estados e os eventos: história de usuário, critérios de aceite ou especificação.</p>
+    <div class="grade-regra">
+      <div>
+        <label class="campo" for="titulo">Título <span class="leve">(opcional)</span></label>
+        <input type="text" id="titulo" placeholder="Ex.: Pedido de e-commerce">
+      </div>
+      <div>
+        <label class="campo" for="historia">História de usuário ou critérios de aceite <span class="leve">(opcional)</span></label>
+        <textarea id="historia" placeholder="Como …, quero …, para …&#10;Critérios de aceite:&#10;1- …"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco editor" aria-labelledby="t-est">
+    <h2 id="t-est">Estados e eventos <a class="ref" href="#ctfl-modelo">CTFL 4.2.4</a></h2>
+    <p class="sub">Estados são as situações em que o sistema pode estar (“Aguardando pagamento”). Eventos são o que provoca a mudança (“pagamento aprovado”). Aperte Enter para criar a próxima linha.</p>
+    <div class="grade-2">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:17px">Estados</h3>
+        <ul class="nomes" id="lista-estados" data-lista="estados"></ul>
+        <button class="btn mini" type="button" data-add="estados">Adicionar estado</button>
+        <div class="inicial"><label for="sel-inicial"><b>Estado inicial</b></label><select id="sel-inicial"></select></div>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:17px">Eventos</h3>
+        <ul class="nomes" id="lista-eventos" data-lista="eventos"></ul>
+        <button class="btn mini" type="button" data-add="eventos">Adicionar evento</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco editor" aria-labelledby="t-tr">
+    <h2 id="t-tr">Transições</h2>
+    <p class="sub">Cada transição liga um estado a outro quando um evento acontece. <b>Guarda</b> é uma condição que precisa ser verdadeira (“menos de 3 erros”); <b>ação</b> é o que o sistema faz na transição (“enviar e-mail”). Os dois são opcionais. Você também pode clicar numa célula vazia da tabela de estados para criar uma transição.</p>
+    <ul class="trans" id="lista-trans"></ul>
+    <button class="btn" type="button" id="add-trans">Adicionar transição</button>
+  </section>
+
+  <section class="bloco modelo" aria-labelledby="t-mod">
+    <h2 id="t-mod">Modelo <a class="ref" href="#ctfl-modelo">CTFL 4.2.4</a></h2>
+    <p class="sub">O diagrama mostra os estados e as transições válidas; uma transição que volta para o mesmo estado aparece dentro dele, marcada com ↻. A tabela de estados é o mesmo modelo: as células vazias são as transições <b>inválidas</b>.</p>
+    <h3>Diagrama de estados</h3>
+    <div class="diagrama" id="diagrama"><span class="carregando">O diagrama aparece quando houver estados e transições.</span></div>
+    <h3>Tabela de estados</h3>
+    <div id="area-tabela"></div>
+    <ul class="avisos" id="avisos"></ul>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-ct">
+    <h2 id="t-ct">Casos de teste <a class="ref" href="#ctfl-cobertura">CTFL 4.2.4</a></h2>
+    <p class="sub">Cada caso de teste é uma sequência de eventos a partir do estado inicial. Escolha o critério de cobertura; os números mostram quanto os casos marcados como executados cobrem em cada critério.</p>
+    <div class="criterios" id="criterios"></div>
+    <div id="area-testes"></div>
+    <div class="exportar">
+      <span>Exportar:</span>
+      <button class="btn mini" type="button" data-exp="md">Markdown</button>
+      <button class="btn mini" type="button" data-exp="csv">CSV (Excel)</button>
+      <button class="btn mini" type="button" data-exp="feature">Gherkin (.feature)</button>
+      <button class="btn mini" type="button" data-exp="copiar">Copiar casos de teste</button>
+      <button class="btn mini" type="button" data-exp="imprimir">Imprimir / PDF</button>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-ref" id="ctfl">
+    <h2 id="t-ref">O que o CTFL diz sobre a técnica</h2>
+    <p class="sub">Resumo da seção 4.2.4 (Teste de transição de estado) do syllabus ISTQB Certified Tester Foundation Level v4.0.1, de 2024. No syllabus anterior, de 2018 (v3.1), o tema está na mesma seção 4.2.4.</p>
+    <div class="ctfl">
+      <section>
+        <h3>Objetivo de aprendizagem FL-4.2.4 (K3)</h3>
+        <p>Usar o teste de transição de estado para derivar casos de teste. K3 significa aplicar a técnica, não só reconhecê-la.</p>
+      </section>
+      <section id="ctfl-modelo">
+        <h3>Diagrama de estados</h3>
+        <p>Modela o comportamento do sistema mostrando os estados possíveis e as transições válidas. Uma transição é disparada por um <em>evento</em>, pode ter uma <em>condição de guarda</em> e pode gerar uma <em>ação</em>. A notação é “evento [guarda] / ação”.</p>
+      </section>
+      <section>
+        <h3>Tabela de estados</h3>
+        <p>É um modelo equivalente ao diagrama: estados nas linhas, eventos nas colunas e, nas células, o estado de destino (com guarda e ação, se houver). As <em>células vazias são transições inválidas</em>, que a tabela deixa explícitas.</p>
+      </section>
+      <section>
+        <h3>Casos de teste</h3>
+        <p>Um caso de teste é normalmente uma <em>sequência de eventos</em>, que exercita várias transições em seguida.</p>
+      </section>
+      <section id="ctfl-cobertura">
+        <h3>Cobertura de todos os estados</h3>
+        <p>Itens de cobertura: os estados. Cobertura = estados visitados ÷ total de estados. É o critério mais fraco.</p>
+      </section>
+      <section>
+        <h3>Cobertura de transições válidas (0-switch)</h3>
+        <p>Itens de cobertura: as transições válidas. Cobertura = transições válidas exercitadas ÷ total de transições válidas. É o critério mais usado, e 100% dele garante 100% de todos os estados.</p>
+      </section>
+      <section>
+        <h3>Cobertura de todas as transições</h3>
+        <p>Itens de cobertura: todas as transições da tabela de estados. Exige exercitar as válidas e <em>tentar as inválidas</em>, com só uma inválida por caso de teste para evitar o mascaramento de defeitos. Garante os outros dois critérios e deve ser o mínimo para software de missão crítica ou crítico para a segurança.</p>
+      </section>
+    </div>
+    <p class="fontes">Fontes:
+      <a href="https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf" target="_blank" rel="noopener">ISTQB CTFL Syllabus v4.0.1 (PDF)</a>,
+      <a href="https://bstqb.org.br/b9/sobre-ctfl" target="_blank" rel="noopener">BSTQB — CTFL em português</a>,
+      <a href="https://istqb-glossary.page/pt/" target="_blank" rel="noopener">Glossário ISTQB em português</a>.
+      Diagramas desenhados com <a href="https://mermaid.js.org/" target="_blank" rel="noopener">Mermaid</a>.
+    </p>
+  </section>
+</main>
+
+<footer>Ferramenta gratuita para estudar e aplicar técnicas de teste. Os dados ficam salvos só neste navegador; use “Salvar projeto” para guardar um arquivo. ISTQB® e CTFL são marcas do International Software Testing Qualifications Board; esta ferramenta não é oficial nem afiliada ao ISTQB.</footer>
+</div>
+
+<script src="../assets/comum.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" defer id="js-mermaid"></script>
+<script>
+{
+"use strict";
+const { esc, $, uid, aviso, nomeArquivo, baixar, copiar, abrirArquivoJSON, armazenamento, gravadorAtrasado } = TT;
+const CHAVE = "tecnicas-de-teste:transicao-estado:v1";
+const REF = "Técnica: teste de transição de estado (ISTQB CTFL v4.0.1, seção 4.2.4, objetivo FL-4.2.4, K3)";
+const LIMITE_PASSOS = 15;
+
+/* ---------- exemplos ---------- */
+function montar(titulo, historia, estados, eventos, trans){
+  const E = estados.map(nome => ({ id: uid(), nome })), V = eventos.map(nome => ({ id: uid(), nome }));
+  const idE = n => E.find(x => x.nome === n).id, idV = n => V.find(x => x.nome === n).id;
+  return { titulo, historia, criterio: "validas", executados: {}, estados: E, eventos: V, inicial: E[0].id,
+    transicoes: trans.map(([de, ev, para, guarda, acao]) => ({ id: uid(), de: idE(de), evento: idV(ev), para: idE(para), guarda: guarda || "", acao: acao || "" })) };
+}
+const EXEMPLOS = {
+  pedido: () => montar("Pedido de e-commerce",
+    "Como cliente,\nquero acompanhar meu pedido do carrinho até a entrega,\npara saber em que etapa ele está.\n\nCritérios de aceite:\n1- O pedido pode ser cancelado enquanto não for enviado.\n2- Se o pagamento for recusado, o cliente volta ao carrinho.\n3- Pedidos pagos e cancelados têm o valor estornado.",
+    ["Carrinho", "Aguardando pagamento", "Pago", "Enviado", "Entregue", "Cancelado"],
+    ["finalizar compra", "pagamento aprovado", "pagamento recusado", "cancelar", "enviar", "confirmar entrega"],
+    [["Carrinho", "finalizar compra", "Aguardando pagamento"],
+     ["Aguardando pagamento", "pagamento aprovado", "Pago", "", "enviar e-mail de confirmação"],
+     ["Aguardando pagamento", "pagamento recusado", "Carrinho", "", "avisar o cliente"],
+     ["Aguardando pagamento", "cancelar", "Cancelado"],
+     ["Pago", "cancelar", "Cancelado", "", "estornar o valor"],
+     ["Pago", "enviar", "Enviado", "", "gerar código de rastreio"],
+     ["Enviado", "confirmar entrega", "Entregue"]]),
+  login: () => montar("Login com bloqueio",
+    "Como usuário,\nquero entrar com minha senha,\npara acessar minha conta com segurança.\n\nCritérios de aceite:\n1- Depois de 3 erros seguidos, a conta é bloqueada e o usuário recebe um e-mail.\n2- Só o suporte desbloqueia a conta.",
+    ["Deslogado", "Logado", "Bloqueado"],
+    ["senha correta", "senha incorreta", "sair", "desbloquear"],
+    [["Deslogado", "senha correta", "Logado", "", "zerar erros"],
+     ["Deslogado", "senha incorreta", "Deslogado", "menos de 3 erros", "somar erro"],
+     ["Deslogado", "senha incorreta", "Bloqueado", "3º erro seguido", "enviar e-mail de bloqueio"],
+     ["Logado", "sair", "Deslogado"],
+     ["Bloqueado", "desbloquear", "Deslogado", "", "zerar erros"]]),
+  player: () => montar("Player de música",
+    "Como ouvinte,\nquero tocar, pausar e parar as músicas,\npara controlar o que estou ouvindo.",
+    ["Parado", "Tocando", "Pausado"],
+    ["play", "pause", "stop"],
+    [["Parado", "play", "Tocando"], ["Tocando", "pause", "Pausado"], ["Pausado", "play", "Tocando"],
+     ["Tocando", "stop", "Parado"], ["Pausado", "stop", "Parado"]])
+};
+const vazio = () => ({ titulo: "", historia: "", criterio: "validas", executados: {}, estados: [], eventos: [], inicial: "", transicoes: [] });
+function normalizar(o){
+  if(!o || typeof o !== "object" || !Array.isArray(o.estados) || !Array.isArray(o.eventos) || !Array.isArray(o.transicoes)) return null;
+  const lista = a => a.map(x => ({ id: String(x.id || uid()), nome: String(x.nome || "") }));
+  return {
+    titulo: String(o.titulo || ""), historia: String(o.historia || ""),
+    criterio: ["estados", "validas", "todas"].includes(o.criterio) ? o.criterio : "validas",
+    executados: (o.executados && typeof o.executados === "object") ? o.executados : {},
+    estados: lista(o.estados), eventos: lista(o.eventos), inicial: String(o.inicial || ""),
+    transicoes: o.transicoes.map(t => ({ id: String(t.id || uid()), de: String(t.de || ""), evento: String(t.evento || ""), para: String(t.para || ""), guarda: String(t.guarda || ""), acao: String(t.acao || "") }))
+  };
+}
+
+let S = normalizar(armazenamento.ler(CHAVE)) || vazio();
+const UI = { destaque: null };
+const salvarLocal = gravadorAtrasado(CHAVE, () => S);
+
+/* ---------- modelo ---------- */
+const nomeE = id => (S.estados.find(x => x.id === id) || {}).nome || "?";
+const nomeV = id => (S.eventos.find(x => x.id === id) || {}).nome || "?";
+const limpaGuarda = g => String(g || "").trim().replace(/^\[|\]$/g, "").trim();
+function rotuloTrans(t){
+  const g = limpaGuarda(t.guarda), a = String(t.acao || "").trim();
+  return nomeV(t.evento) + (g ? ` [${g}]` : "") + (a ? ` / ${a}` : "");
+}
+
+function calcular(){
+  const R = { erros: [], avisos: [], ok: false };
+  const estados = S.estados.filter(e => e.nome.trim());
+  const eventos = S.eventos.filter(e => e.nome.trim());
+  const idsE = new Set(estados.map(e => e.id)), idsV = new Set(eventos.map(e => e.id));
+  const validas = S.transicoes.filter(t => idsE.has(t.de) && idsE.has(t.para) && idsV.has(t.evento));
+  R.estados = estados; R.eventos = eventos; R.validas = validas;
+  R.incompletas = S.transicoes.length - validas.length;
+  if(!estados.length){ R.erros.push("Cadastre pelo menos um estado."); return R; }
+  if(!eventos.length){ R.erros.push("Cadastre pelo menos um evento."); return R; }
+  if(!idsE.has(S.inicial)){ R.erros.push("Escolha o estado inicial."); return R; }
+  const nomes = estados.map(e => e.nome.trim().toLowerCase());
+  if(new Set(nomes).size !== nomes.length) R.avisos.push("Há estados com o mesmo nome.");
+  const nomesV = eventos.map(e => e.nome.trim().toLowerCase());
+  if(new Set(nomesV).size !== nomesV.length) R.avisos.push("Há eventos com o mesmo nome.");
+  if(R.incompletas) R.avisos.push(`${R.incompletas} ${R.incompletas === 1 ? "transição está incompleta e ficou" : "transições estão incompletas e ficaram"} de fora. Preencha “De”, “Evento” e “Para”.`);
+
+  // saídas por estado
+  const saidas = new Map(estados.map(e => [e.id, []]));
+  validas.forEach(t => saidas.get(t.de).push(t));
+  R.saidas = saidas;
+
+  // ambiguidade: mesmo estado e evento, sem guardas para separar
+  const porPar = new Map();
+  validas.forEach(t => { const k = t.de + "|" + t.evento; (porPar.get(k) || porPar.set(k, []).get(k)).push(t); });
+  porPar.forEach(lista => {
+    if(lista.length > 1 && lista.some(t => !limpaGuarda(t.guarda)))
+      R.avisos.push(`Em “${nomeE(lista[0].de)}”, o evento “${nomeV(lista[0].evento)}” leva a mais de um estado. Use guardas para dizer quando vale cada transição.`);
+  });
+
+  // alcançáveis a partir do inicial
+  const alc = new Set([S.inicial]), fila = [S.inicial];
+  while(fila.length){ const s = fila.shift(); saidas.get(s).forEach(t => { if(!alc.has(t.para)){ alc.add(t.para); fila.push(t.para); } }); }
+  R.alcancaveis = alc;
+  const inalc = estados.filter(e => !alc.has(e.id));
+  if(inalc.length) R.avisos.push(`${inalc.map(e => "“" + e.nome + "”").join(", ")} não ${inalc.length === 1 ? "é alcançável" : "são alcançáveis"} a partir do estado inicial: nenhum teste chega lá. Falta alguma transição?`);
+  const finais = estados.filter(e => alc.has(e.id) && !saidas.get(e.id).length);
+  if(finais.length) R.info = `${finais.map(e => "“" + e.nome + "”").join(", ")} ${finais.length === 1 ? "não tem" : "não têm"} transições de saída (${finais.length === 1 ? "estado final" : "estados finais"}).`;
+
+  // transições inválidas = células vazias da tabela de estados
+  R.invalidas = [];
+  estados.forEach(e => eventos.forEach(v => { if(!porPar.has(e.id + "|" + v.id)) R.invalidas.push({ de: e.id, evento: v.id, chave: e.id + "|" + v.id }); }));
+
+  R.ok = true;
+  R.casos = gerarCasos(R);
+  // cobertura a partir dos executados
+  const vis = new Set(), exT = new Set(), exI = new Set();
+  R.casos.filter(c => c.executado).forEach(c => {
+    vis.add(S.inicial);
+    c.passos.forEach(p => { vis.add(p.de); if(p.invalida) exI.add(p.de + "|" + p.evento); else { exT.add(p.t.id); vis.add(p.para); } });
+  });
+  R.cob = {
+    estados: { feitos: vis.size, total: estados.length },
+    validas: { feitos: exT.size, total: validas.length },
+    todas: { feitos: exT.size + exI.size, total: validas.length + R.invalidas.length }
+  };
+  return R;
+}
+
+/* menor caminho (lista de transições) do estado "de" até o primeiro estado/transição aceito */
+function caminho(R, de, aceitaTransicao){
+  const visto = new Set([de]);
+  let nivel = [{ s: de, cam: [] }];
+  while(nivel.length){
+    const prox = [];
+    for(const { s, cam } of nivel){
+      for(const t of R.saidas.get(s)){ if(aceitaTransicao(t)) return cam.concat(t); }
+      for(const t of R.saidas.get(s)){ if(!visto.has(t.para)){ visto.add(t.para); prox.push({ s: t.para, cam: cam.concat(t) }); } }
+    }
+    nivel = prox;
+  }
+  return null;
+}
+function passoDe(t){ return { t, de: t.de, evento: t.evento, para: t.para, invalida: false }; }
+
+function testesPorObjetivo(R, faltando, cobre){
+  // gera sequências a partir do inicial até cobrir tudo que estiver em "faltando"
+  const testes = [];
+  let guarda = 0;
+  while(faltando.size && guarda++ < 500){
+    let atual = S.inicial; const passos = [];
+    while(passos.length < LIMITE_PASSOS){
+      const cam = caminho(R, atual, t => cobre(t, faltando));
+      if(!cam) break;
+      cam.forEach(t => { passos.push(passoDe(t)); cobre(t, faltando, true); atual = t.para; });
+    }
+    if(!passos.length) break;
+    testes.push(passos);
+  }
+  return testes;
+}
+function gerarCasos(R){
+  let seqs = [];
+  if(S.criterio === "estados"){
+    const faltam = new Set([...R.alcancaveis].filter(s => s !== S.inicial));
+    seqs = testesPorObjetivo(R, faltam, (t, f, marcar) => { const tem = f.has(t.para); if(marcar){ f.delete(t.para); f.delete(t.de); } return tem; });
+    if(!seqs.length) seqs = [[]];
+  }else{
+    const faltam = new Set(R.validas.filter(t => R.alcancaveis.has(t.de)).map(t => t.id));
+    seqs = testesPorObjetivo(R, faltam, (t, f, marcar) => { const tem = f.has(t.id); if(marcar) f.delete(t.id); return tem; });
+    if(S.criterio === "todas"){
+      R.invalidas.filter(i => R.alcancaveis.has(i.de)).forEach(i => {
+        const cam = i.de === S.inicial ? [] : caminho(R, S.inicial, t => t.para === i.de);
+        if(cam === null) return;
+        seqs.push(cam.map(passoDe).concat({ de: i.de, evento: i.evento, para: i.de, invalida: true }));
+      });
+    }
+  }
+  return seqs.map((passos, k) => {
+    const chave = passos.length ? passos.map(p => p.invalida ? `!${p.de}|${p.evento}` : p.t.id).join(">") : "inicio";
+    const ult = passos[passos.length - 1];
+    return { id: "CT" + String(k + 1).padStart(2, "0"), passos, chave, executado: !!S.executados[chave],
+      final: ult ? ult.para : S.inicial, terminaInvalida: !!(ult && ult.invalida) };
+  });
+}
+
+/* ---------- render: editor ---------- */
+function renderNomes(){
+  ["estados", "eventos"].forEach(lista => {
+    const ul = $("#lista-" + lista), arr = S[lista];
+    ul.innerHTML = arr.length ? arr.map((x, i) => `<li data-id="${esc(x.id)}">
+      <span class="n" aria-hidden="true">${i + 1}</span>
+      <label class="sr" for="${lista}-${esc(x.id)}">${lista === "estados" ? "Estado" : "Evento"} ${i + 1}</label>
+      <input type="text" id="${lista}-${esc(x.id)}" value="${esc(x.nome)}" placeholder="${lista === "estados" ? "Ex.: Aguardando pagamento" : "Ex.: pagamento aprovado"}">
+      <button class="icone" type="button" data-remover aria-label="Remover ${lista === "estados" ? "estado" : "evento"} ${i + 1}">✕</button>
+    </li>`).join("") : `<li class="vazio-lista">${lista === "estados" ? "Nenhum estado ainda." : "Nenhum evento ainda."}</li>`;
+  });
+  renderInicial();
+}
+function renderInicial(){
+  const sel = $("#sel-inicial");
+  sel.innerHTML = `<option value="">Escolha…</option>` + S.estados.filter(e => e.nome.trim()).map(e => `<option value="${esc(e.id)}"${e.id === S.inicial ? " selected" : ""}>${esc(e.nome)}</option>`).join("");
+}
+function opcoes(arr, sel, vazioTxt){
+  return `<option value="">${vazioTxt}</option>` + arr.filter(x => x.nome.trim()).map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.nome)}</option>`).join("");
+}
+function renderTrans(){
+  const ul = $("#lista-trans");
+  ul.innerHTML = S.transicoes.length ? S.transicoes.map((t, i) => {
+    const id = esc(t.id), inc = !(t.de && t.evento && t.para);
+    return `<li class="tr${inc ? " incompleta" : ""}" data-id="${id}">
+      <div><label class="mini-lbl" for="td-${id}">De</label><select id="td-${id}" data-campo="de">${opcoes(S.estados, t.de, "estado…")}</select></div>
+      <div><label class="mini-lbl" for="te-${id}">Evento</label><select id="te-${id}" data-campo="evento">${opcoes(S.eventos, t.evento, "evento…")}</select></div>
+      <div><label class="mini-lbl" for="tg-${id}">Guarda <span class="leve">(opcional)</span></label><input type="text" id="tg-${id}" data-campo="guarda" value="${esc(t.guarda)}" placeholder="Ex.: saldo suficiente"></div>
+      <div><label class="mini-lbl" for="ta-${id}">Ação <span class="leve">(opcional)</span></label><input type="text" id="ta-${id}" data-campo="acao" value="${esc(t.acao)}" placeholder="Ex.: enviar e-mail"></div>
+      <div class="c-para"><label class="mini-lbl" for="tp-${id}">Para</label><select id="tp-${id}" data-campo="para">${opcoes(S.estados, t.para, "estado…")}</select></div>
+      <button class="icone" type="button" data-remover-trans aria-label="Remover transição ${i + 1}">✕</button>
+    </li>`;
+  }).join("") : `<li class="vazio-lista">Nenhuma transição ainda. Depois de listar estados e eventos, ligue-os aqui ou pela tabela de estados.</li>`;
+}
+function renderEditor(){
+  $("#titulo").value = S.titulo;
+  $("#historia").value = S.historia;
+  renderNomes();
+  renderTrans();
+}
+
+/* ---------- render: tabela de estados ---------- */
+function renderTabela(R){
+  const area = $("#area-tabela");
+  if(!R.estados.length || !R.eventos.length){
+    area.innerHTML = S.estados.length || S.eventos.length ? `<p class="vazio-lista">A tabela aparece quando houver pelo menos um estado e um evento com nome.</p>` :
+      `<div class="vazio"><p>Comece listando os estados e os eventos do sistema, ou abra um exemplo para ver como fica.</p><div class="botoes">
+        <button class="btn" type="button" data-exemplo="pedido">Pedido de e-commerce</button>
+        <button class="btn" type="button" data-exemplo="login">Login com bloqueio</button>
+        <button class="btn" type="button" data-exemplo="player">Player de música</button></div></div>`;
+    return;
+  }
+  let h = `<div class="rolagem"><table class="st"><thead><tr><th class="canto" scope="col">estado ↓ evento →</th>${R.eventos.map(v => `<th scope="col">${esc(v.nome)}</th>`).join("")}</tr></thead><tbody>`;
+  R.estados.forEach(e => {
+    h += `<tr><th scope="row">${esc(e.nome)}${e.id === S.inicial ? `<span class="inicio-tag">inicial</span>` : ""}</th>`;
+    R.eventos.forEach(v => {
+      const ts = R.validas.filter(t => t.de === e.id && t.evento === v.id);
+      if(ts.length){
+        h += `<td class="ok">${ts.map(t => {
+          const g = limpaGuarda(t.guarda), a = t.acao.trim();
+          return `<span class="destino">${esc(nomeE(t.para))}${g || a ? `<span class="det">${g ? "[" + esc(g) + "] " : ""}${a ? "/ " + esc(a) : ""}</span>` : ""}</span>`;
+        }).join("")}</td>`;
+      }else{
+        h += `<td><button type="button" class="cel-inv" data-nova-de="${esc(e.id)}" data-nova-ev="${esc(v.id)}" aria-label="Transição inválida: ${esc(e.nome)} com ${esc(v.nome)}. Clique para criar uma transição válida"><span class="traco">inválida</span><span class="mais">criar transição</span></button></td>`;
+      }
+    });
+    h += `</tr>`;
+  });
+  h += `</tbody></table></div>`;
+  area.innerHTML = h;
+}
+function renderAvisos(R){
+  $("#avisos").innerHTML = R.erros.map(e => `<li class="lacuna">${esc(e)}</li>`).join("") + R.avisos.map(a => `<li>${esc(a)}</li>`).join("") + (R.info ? `<li class="info">${esc(R.info)}</li>` : "");
+}
+
+/* ---------- diagrama (Mermaid) ---------- */
+let mermaidPronto = false, contadorDg = 0, timerDg = null, ultimoCodigo = "";
+const ent = s => String(s).replace(/#/g, "#35;").replace(/"/g, "#quot;").replace(/</g, "#lt;").replace(/>/g, "#gt;");
+function codigoMermaid(R){
+  const idx = new Map(R.estados.map((e, i) => [e.id, "n" + i]));
+  const L = ["flowchart LR"];
+  L.push(`  ini((" ")):::inicio`);
+  // laços (transição para o mesmo estado): o rótulo vai dentro do estado, com ↻, para não se sobrepor às setas
+  const rotLinhas = t => { const g = limpaGuarda(t.guarda), a = t.acao.trim(); return [ent(nomeV(t.evento)), g ? ent("[" + g + "]") : "", a ? ent("/ " + a) : ""].filter(Boolean); };
+  R.estados.forEach(e => {
+    const lacos = R.validas.filter(t => t.de === e.id && t.para === e.id);
+    const extra = lacos.map(t => `<br><small>↻ ${rotLinhas(t).join(" ")}</small>`).join("");
+    L.push(`  ${idx.get(e.id)}["${lacos.length ? "<b>" + ent(e.nome) + "</b>" : ent(e.nome)}${extra}"]`);
+  });
+  const arestas = [];
+  L.push(`  ini --> ${idx.get(S.inicial)}`); arestas.push("inicio");
+  R.validas.forEach(t => {
+    if(t.de === t.para) L.push(`  ${idx.get(t.de)} --> ${idx.get(t.para)}`);
+    else L.push(`  ${idx.get(t.de)} -->|"${rotLinhas(t).join("<br>")}"| ${idx.get(t.para)}`);
+    arestas.push(t.id);
+  });
+  L.push(`  classDef inicio fill:#24224A,stroke:#24224A,color:#24224A`);
+  L.push(`  classDef estado fill:#EEEBFE,stroke:#24224A,stroke-width:1.5px,color:#24224A`);
+  L.push(`  class ${R.estados.map(e => idx.get(e.id)).join(",")} estado`);
+  // destaque de um caso de teste
+  const caso = UI.destaque && R.casos ? R.casos.find(c => c.chave === UI.destaque) : null;
+  if(caso){
+    const ids = new Set(caso.passos.filter(p => !p.invalida).map(p => p.t.id));
+    arestas.forEach((a, i) => { if(ids.has(a) || (a === "inicio")) L.push(`  linkStyle ${i} stroke:#C8327C,stroke-width:3.5px`); });
+    const vis = new Set([S.inicial]); caso.passos.forEach(p => { vis.add(p.de); vis.add(p.para); });
+    vis.forEach(s => L.push(`  style ${idx.get(s)} fill:#FCE8F2,stroke:#C8327C,stroke-width:2.5px`));
+  }
+  return L.join("\n");
+}
+function renderDiagrama(R){
+  const el = $("#diagrama");
+  if(!R.ok || !R.estados.length){ el.innerHTML = `<span class="carregando">O diagrama aparece quando houver estados, eventos e o estado inicial.</span>`; ultimoCodigo = ""; return; }
+  if(!mermaidPronto){ el.innerHTML = `<span class="carregando">Carregando o diagrama…</span>`; return; }
+  const codigo = codigoMermaid(R);
+  if(codigo === ultimoCodigo) return;
+  clearTimeout(timerDg);
+  timerDg = setTimeout(() => {
+    ultimoCodigo = codigo;
+    window.mermaid.render("dg" + (++contadorDg), codigo).then(({ svg }) => {
+      el.innerHTML = svg;
+      const s = el.querySelector("svg");
+      if(s){
+        const vb = (s.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+        if(vb.length === 4 && vb[2] > 0){ s.style.width = vb[2] + "px"; s.style.height = vb[3] + "px"; s.style.maxWidth = "none"; }
+        s.setAttribute("role", "img"); s.setAttribute("aria-label", "Diagrama de estados: " + R.validas.map(t => `${nomeE(t.de)} para ${nomeE(t.para)} com ${rotuloTrans(t)}`).join("; ")); }
+    }).catch(() => { el.innerHTML = `<span class="carregando">Não foi possível desenhar o diagrama. Confira os nomes dos estados e eventos.</span>`; });
+  }, 200);
+}
+function iniciarMermaid(){
+  if(!window.mermaid) return false;
+  window.mermaid.initialize({
+    startOnLoad: false, securityLevel: "strict", theme: "base",
+    fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif",
+    themeVariables: { primaryColor: "#EEEBFE", primaryBorderColor: "#24224A", primaryTextColor: "#24224A", lineColor: "#24224A", edgeLabelBackground: "#FFFFFF", fontSize: "15px", tertiaryColor: "#FFFFFF" },
+    flowchart: { curve: "basis", htmlLabels: true, nodeSpacing: 46, rankSpacing: 80, padding: 12 }
+  });
+  mermaidPronto = true;
+  return true;
+}
+const scriptMermaid = $("#js-mermaid");
+scriptMermaid.addEventListener("load", () => { if(iniciarMermaid()){ ultimoCodigo = ""; render(); } });
+scriptMermaid.addEventListener("error", () => { $("#diagrama").innerHTML = `<span class="carregando">O diagrama não carregou (sem conexão?). A tabela de estados abaixo mostra o mesmo modelo.</span>`; });
+
+/* ---------- render: critérios e casos de teste ---------- */
+const CRITERIOS = [
+  ["estados", "Todos os estados", "Visitar cada estado pelo menos uma vez. O critério mais fraco."],
+  ["validas", "Transições válidas", "Exercitar cada transição válida (0-switch). O mais usado."],
+  ["todas", "Todas as transições", "Válidas e também tentar cada inválida, uma por caso de teste."]
+];
+function renderCriterios(R){
+  $("#criterios").innerHTML = CRITERIOS.map(([k, t, d]) => {
+    const c = R.ok ? R.cob[k] : { feitos: 0, total: 0 };
+    const pct = c.total ? Math.round(c.feitos / c.total * 100) : 0;
+    return `<button type="button" class="crit" data-criterio="${k}" aria-pressed="${S.criterio === k}">
+      <span class="t">${t}</span><span class="d">${d}</span>
+      <span class="n">${pct}% <small>${c.feitos} de ${c.total} ${k === "estados" ? "estados" : "transições"}</small></span>
+      <span class="barra" aria-hidden="true"><i style="width:${pct}%"></i></span>
+    </button>`;
+  }).join("");
+}
+function textoPasso(p){
+  if(p.invalida) return `Em <span class="est">${esc(nomeE(p.de))}</span>, tentar <span class="evt">${esc(nomeV(p.evento))}</span>: deve ser rejeitado e continuar em <span class="est">${esc(nomeE(p.de))}</span>`;
+  const g = limpaGuarda(p.t.guarda), a = p.t.acao.trim();
+  return `Em <span class="est">${esc(nomeE(p.de))}</span>, <span class="evt">${esc(nomeV(p.evento))}</span>${g ? ` com [${esc(g)}]` : ""}: vai para <span class="est">${esc(nomeE(p.para))}</span>${a ? ` e executa “${esc(a)}”` : ""}`;
+}
+function renderTestes(R){
+  const area = $("#area-testes");
+  if(!R.ok){ area.innerHTML = `<p class="vazio-lista">${R.erros.length ? esc(R.erros[0]) : "Cadastre o modelo para gerar os casos de teste."}</p>`; return; }
+  if(!R.validas.length && S.criterio !== "todas"){ area.innerHTML = `<p class="vazio-lista">Cadastre as transições para gerar os casos de teste.</p>`; return; }
+  const nome = CRITERIOS.find(c => c[0] === S.criterio)[1].toLowerCase();
+  let h = `<p class="dica" style="margin:0 0 10px">${R.casos.length} ${R.casos.length === 1 ? "caso de teste" : "casos de teste"} para a cobertura de ${nome}, todos começando em <b>${esc(nomeE(S.inicial))}</b>.</p>`;
+  h += `<div style="overflow-x:auto"><table class="ct"><thead><tr><th scope="col">Caso</th><th scope="col">Passos</th><th scope="col">Estado final esperado</th><th scope="col">Diagrama</th><th scope="col">Executado</th></tr></thead><tbody>`;
+  R.casos.forEach(c => {
+    h += `<tr class="${c.executado ? "feito" : ""}"><td class="id">${c.id}</td>
+      <td>${c.passos.length ? `<ol>${c.passos.map(p => `<li class="${p.invalida ? "passo-inv" : ""}">${textoPasso(p)}</li>`).join("")}</ol>` : `<span class="irr">Só o estado inicial: verificar que o sistema começa em ${esc(nomeE(S.inicial))}.</span>`}</td>
+      <td><span class="est">${esc(nomeE(c.final))}</span>${c.terminaInvalida ? `<br><small>evento rejeitado</small>` : ""}</td>
+      <td><button type="button" class="btn mini leve btn-ver" data-ver="${esc(c.chave)}" aria-pressed="${UI.destaque === c.chave}">${UI.destaque === c.chave ? "Destacado" : "Destacar"}</button></td>
+      <td><input type="checkbox" data-exec="${esc(c.chave)}" ${c.executado ? "checked" : ""} aria-label="Marcar ${c.id} como executado"></td></tr>`;
+  });
+  h += `</tbody></table></div>`;
+  area.innerHTML = h;
+}
+
+let ultimo = null;
+function render(){
+  const R = calcular();
+  ultimo = R;
+  renderTabela(R);
+  renderAvisos(R);
+  renderDiagrama(R);
+  renderCriterios(R);
+  renderTestes(R);
+  salvarLocal();
+}
+function renderTudo(){ renderEditor(); render(); }
+
+/* ---------- exportação ---------- */
+function passoTexto(p){
+  if(p.invalida) return `Em ${nomeE(p.de)}, tentar "${nomeV(p.evento)}": deve ser rejeitado e continuar em ${nomeE(p.de)}`;
+  const g = limpaGuarda(p.t.guarda), a = p.t.acao.trim();
+  return `Em ${nomeE(p.de)}, "${nomeV(p.evento)}"${g ? ` com [${g}]` : ""}: vai para ${nomeE(p.para)}${a ? ` e executa "${a}"` : ""}`;
+}
+function exportarMarkdown(R){
+  const md = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+  const nomeCrit = CRITERIOS.find(c => c[0] === S.criterio)[1];
+  let t = `# ${S.titulo || "Transição de estado"}\n\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "> " + l).join("\n") + "\n\n";
+  t += `_${REF}_\n\nEstado inicial: **${md(nomeE(S.inicial))}**\n\n## Tabela de estados\n\n`;
+  t += `| Estado \\ Evento | ${R.eventos.map(v => md(v.nome)).join(" | ")} |\n|---|${R.eventos.map(() => "---").join("|")}|\n`;
+  R.estados.forEach(e => {
+    t += `| **${md(e.nome)}** | ${R.eventos.map(v => {
+      const ts = R.validas.filter(x => x.de === e.id && x.evento === v.id);
+      return ts.length ? ts.map(x => md(nomeE(x.para) + (limpaGuarda(x.guarda) ? ` [${limpaGuarda(x.guarda)}]` : "") + (x.acao.trim() ? ` / ${x.acao.trim()}` : ""))).join("<br>") : "_inválida_";
+    }).join(" | ")} |\n`;
+  });
+  t += `\n## Cobertura (casos executados)\n\n`;
+  CRITERIOS.forEach(([k, n]) => { const c = R.cob[k]; t += `- ${n}: ${c.feitos}/${c.total} (${c.total ? Math.round(c.feitos / c.total * 100) : 0}%)\n`; });
+  t += `\n## Casos de teste: ${nomeCrit}\n\n`;
+  R.casos.forEach(c => {
+    t += `### ${c.id}${c.executado ? " ✔" : ""}\n\n` + (c.passos.length ? c.passos.map((p, i) => `${i + 1}. ${md(passoTexto(p))}`).join("\n") : `Verificar que o sistema começa em ${md(nomeE(S.inicial))}.`) + `\n\nEstado final esperado: **${md(nomeE(c.final))}**\n\n`;
+  });
+  return t;
+}
+function exportarCSV(R){
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const L = [];
+  L.push(["Estado \\ Evento", ...R.eventos.map(v => v.nome)].map(q).join(";"));
+  R.estados.forEach(e => L.push([e.nome + (e.id === S.inicial ? " (inicial)" : ""), ...R.eventos.map(v => {
+    const ts = R.validas.filter(x => x.de === e.id && x.evento === v.id);
+    return ts.length ? ts.map(x => nomeE(x.para) + (limpaGuarda(x.guarda) ? ` [${limpaGuarda(x.guarda)}]` : "") + (x.acao.trim() ? ` / ${x.acao.trim()}` : "")).join(" | ") : "inválida";
+  })].map(q).join(";")));
+  L.push("");
+  L.push(["Caso", "Passo", "Estado atual", "Evento", "Guarda", "Ação", "Próximo estado", "Executado"].map(q).join(";"));
+  R.casos.forEach(c => c.passos.forEach((p, i) => L.push([c.id, i + 1, nomeE(p.de), nomeV(p.evento), p.invalida ? "" : limpaGuarda(p.t.guarda), p.invalida ? "" : p.t.acao, p.invalida ? nomeE(p.de) + " (evento rejeitado)" : nomeE(p.para), c.executado ? "sim" : "não"].map(q).join(";"))));
+  L.push(""); L.push(q(REF + " - critério: " + CRITERIOS.find(c => c[0] === S.criterio)[1]));
+  return "﻿" + L.join("\r\n");
+}
+function exportarGherkin(R){
+  const a = s => String(s).replace(/"/g, "'");
+  let t = `# language: pt\n# ${REF}\n# Critério: ${CRITERIOS.find(c => c[0] === S.criterio)[1]}\n\nFuncionalidade: ${S.titulo || "Transição de estado"}\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "  " + l).join("\n") + "\n";
+  R.casos.forEach(c => {
+    t += `\n  Cenário: ${c.id}\n    Dado que o sistema está em "${a(nomeE(S.inicial))}"\n`;
+    if(!c.passos.length) t += `    Então o sistema está em "${a(nomeE(S.inicial))}"\n`;
+    c.passos.forEach(p => {
+      if(p.invalida){
+        t += `    Quando ocorre "${a(nomeV(p.evento))}"\n    Então o evento é rejeitado\n    E o sistema continua em "${a(nomeE(p.de))}"\n`;
+      }else{
+        const g = limpaGuarda(p.t.guarda), ac = p.t.acao.trim();
+        if(g) t += `    E a condição "${a(g)}" é verdadeira\n`;
+        t += `    Quando ocorre "${a(nomeV(p.evento))}"\n    Então o sistema vai para "${a(nomeE(p.para))}"\n`;
+        if(ac) t += `    E executa "${a(ac)}"\n`;
+      }
+    });
+  });
+  return t;
+}
+function textoCasos(R){
+  return R.casos.map(c => `${c.id}\n` + (c.passos.length ? c.passos.map((p, i) => `  ${i + 1}. ${passoTexto(p)}`).join("\n") : `  Verificar que o sistema começa em ${nomeE(S.inicial)}.`) + `\n  Estado final esperado: ${nomeE(c.final)}`).join("\n\n");
+}
+
+/* ---------- eventos ---------- */
+$("#titulo").addEventListener("input", e => { S.titulo = e.target.value; salvarLocal(); });
+$("#historia").addEventListener("input", e => { S.historia = e.target.value; salvarLocal(); });
+$("#sel-inicial").addEventListener("change", e => { S.inicial = e.target.value; render(); });
+
+function adicionarNome(lista, depoisDe){
+  const novo = { id: uid(), nome: "" };
+  const arr = S[lista];
+  const i = depoisDe ? arr.findIndex(x => x.id === depoisDe) : -1;
+  if(i >= 0) arr.splice(i + 1, 0, novo); else arr.push(novo);
+  renderNomes(); renderTrans(); render();
+  document.getElementById(lista + "-" + novo.id)?.focus();
+}
+document.addEventListener("input", e => {
+  const li = e.target.closest("[data-lista] > li[data-id]");
+  if(li){
+    const lista = li.parentElement.dataset.lista;
+    const x = S[lista].find(y => y.id === li.dataset.id); if(!x) return;
+    x.nome = e.target.value;
+    if(lista === "estados" && !S.inicial && x.nome.trim()) S.inicial = x.id;
+    renderInicial(); renderTrans(); render();
+    return;
+  }
+  const tr = e.target.closest("#lista-trans > li[data-id]");
+  if(tr && (e.target.dataset.campo === "guarda" || e.target.dataset.campo === "acao")){
+    const t = S.transicoes.find(y => y.id === tr.dataset.id); if(!t) return;
+    t[e.target.dataset.campo] = e.target.value; render();
+  }
+});
+document.addEventListener("keydown", e => {
+  if(e.key !== "Enter") return;
+  const li = e.target.closest("[data-lista] > li[data-id]");
+  if(li && e.target.tagName === "INPUT"){ e.preventDefault(); adicionarNome(li.parentElement.dataset.lista, li.dataset.id); }
+});
+document.addEventListener("change", e => {
+  if(e.target.dataset.exec !== undefined){
+    if(e.target.checked) S.executados[e.target.dataset.exec] = true; else delete S.executados[e.target.dataset.exec];
+    render(); return;
+  }
+  const tr = e.target.closest("#lista-trans > li[data-id]");
+  if(tr && ["de", "evento", "para"].includes(e.target.dataset.campo)){
+    const t = S.transicoes.find(y => y.id === tr.dataset.id); if(!t) return;
+    t[e.target.dataset.campo] = e.target.value;
+    tr.classList.toggle("incompleta", !(t.de && t.evento && t.para));
+    render();
+  }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.exemplo){ carregarExemplo(b.dataset.exemplo); return; }
+  if(b.dataset.add){ adicionarNome(b.dataset.add); return; }
+  if(b.dataset.exp){ exportar(b.dataset.exp); return; }
+  if(b.dataset.criterio){ S.criterio = b.dataset.criterio; UI.destaque = null; render(); return; }
+  if(b.dataset.ver){
+    UI.destaque = UI.destaque === b.dataset.ver ? null : b.dataset.ver;
+    render();
+    if(UI.destaque) $("#diagrama").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    return;
+  }
+  if(b.dataset.novaDe){
+    const t = { id: uid(), de: b.dataset.novaDe, evento: b.dataset.novaEv, para: "", guarda: "", acao: "" };
+    S.transicoes.push(t); renderTrans(); render();
+    const sel = document.getElementById("tp-" + t.id);
+    sel?.scrollIntoView({ block: "center" }); sel?.focus();
+    aviso("Transição criada. Escolha o estado de destino.");
+    return;
+  }
+  if(b.hasAttribute("data-remover-trans")){
+    const tr = b.closest("li[data-id]");
+    S.transicoes = S.transicoes.filter(t => t.id !== tr.dataset.id); renderTrans(); render(); return;
+  }
+  if(b.hasAttribute("data-remover")){
+    const li = b.closest("li[data-id]"), lista = li.parentElement.dataset.lista, id = li.dataset.id;
+    const campo = lista === "estados" ? ["de", "para"] : ["evento"];
+    const usadas = S.transicoes.filter(t => campo.some(c => t[c] === id)).length;
+    if(usadas && !confirm(`Remover também ${usadas} ${usadas === 1 ? "transição que usa" : "transições que usam"} esse ${lista === "estados" ? "estado" : "evento"}?`)) return;
+    S[lista] = S[lista].filter(x => x.id !== id);
+    S.transicoes = S.transicoes.filter(t => !campo.some(c => t[c] === id));
+    if(S.inicial === id) S.inicial = (S.estados.find(x => x.nome.trim()) || {}).id || "";
+    renderTudo(); return;
+  }
+});
+$("#add-trans").addEventListener("click", () => {
+  const t = { id: uid(), de: "", evento: "", para: "", guarda: "", acao: "" };
+  S.transicoes.push(t); renderTrans(); render();
+  document.getElementById("td-" + t.id)?.focus();
+});
+
+function exportar(tipo){
+  const R = ultimo;
+  if(tipo === "imprimir"){ window.print(); return; }
+  if(!R || !R.ok || !R.casos.length){ aviso("Monte o modelo antes de exportar."); return; }
+  const nome = ext => nomeArquivo(S.titulo, "transicao-de-estado", ext);
+  if(tipo === "md"){ baixar(exportarMarkdown(R), nome("md"), "text/markdown;charset=utf-8"); aviso("Markdown exportado."); }
+  if(tipo === "csv"){ baixar(exportarCSV(R), nome("csv"), "text/csv;charset=utf-8"); aviso("CSV exportado."); }
+  if(tipo === "feature"){ baixar(exportarGherkin(R), nome("feature"), "text/plain;charset=utf-8"); aviso("Gherkin exportado."); }
+  if(tipo === "copiar") copiar(textoCasos(R), "Casos de teste copiados.");
+}
+function carregarExemplo(nome){
+  if((S.estados.length || S.transicoes.length) && !confirm("Abrir o exemplo substitui o que está na tela. Continuar?")){ $("#sel-exemplo").value = ""; return; }
+  S = EXEMPLOS[nome](); UI.destaque = null; $("#sel-exemplo").value = "";
+  renderTudo(); aviso("Exemplo carregado.");
+}
+$("#sel-exemplo").addEventListener("change", e => { if(e.target.value) carregarExemplo(e.target.value); });
+$("#btn-nova").addEventListener("click", () => {
+  if((S.estados.length || S.transicoes.length) && !confirm("Começar do zero apaga o que está neste navegador. Salve o projeto antes se quiser guardá-lo. Continuar?")) return;
+  S = vazio(); UI.destaque = null; renderTudo();
+});
+$("#btn-salvar").addEventListener("click", () => {
+  baixar(JSON.stringify({ formato: "tecnicas-de-teste/transicao-estado", versao: 1, ...S }, null, 2), nomeArquivo(S.titulo, "transicao-de-estado", "json"), "application/json");
+  aviso("Projeto salvo.");
+});
+$("#btn-abrir").addEventListener("click", () => $("#arquivo").click());
+abrirArquivoJSON($("#arquivo"), dados => {
+  const novo = normalizar(dados);
+  if(!novo){ aviso("Esse arquivo não é um projeto de transição de estado."); return; }
+  S = novo; UI.destaque = null; renderTudo(); aviso("Projeto aberto.");
+});
+
+if(window.mermaid) iniciarMermaid();
+renderTudo();
+}
+</script>
+</body>
+</html>

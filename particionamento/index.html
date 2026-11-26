@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particionamento de equivalência — gerador de casos de teste (CTFL 4.2.1)</title>
+<meta name="description" content="Divida as entradas em partições válidas e inválidas e gere um caso de teste por partição, com cobertura Each Choice. Gratuito, em português, baseado na seção 4.2.1 do syllabus ISTQB CTFL v4.0.1.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Particionamento de equivalência — gerador de casos de teste">
+<meta property="og:description" content="Cadastre as variáveis, divida em partições válidas e inválidas e gere os casos de teste com cobertura Each Choice. Baseado no CTFL 4.2.1.">
+<meta property="og:url" content="https://tecnicas-de-teste.vercel.app/particionamento/">
+<meta property="og:image" content="https://tecnicas-de-teste.vercel.app/og/particionamento.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2324224A'/%3E%3Cpath d='M6 11h20M6 21h20M13 5v22' stroke='%23BDB2F7' stroke-width='2.5'/%3E%3Cpath d='M17 14l3 4 4-6' stroke='%23F07DB5' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+/* específico do particionamento */
+.var-card{border:1.5px solid var(--linha);border-radius:10px;background:var(--papel);padding:16px;margin-bottom:16px}
+.var-cab{display:grid;grid-template-columns:28px minmax(0,1.4fr) minmax(0,1fr) auto auto;gap:8px 10px;align-items:end}
+.var-cab .num{font-family:var(--mao);font-weight:700;color:var(--rosa);font-size:24px;line-height:38px;text-align:center}
+.var-cab .ord{display:flex;gap:2px;align-self:center}
+.mini-lbl{display:block;font-size:12.5px;font-weight:700;color:var(--tinta-2);margin-bottom:2px}
+@media (max-width:760px){.var-cab{grid-template-columns:28px minmax(0,1fr) auto}.var-cab .so-largo{grid-column:2/-1}}
+
+.parts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.part{display:grid;gap:6px 10px;align-items:end;background:#fff;border:1.5px solid var(--linha);border-left-width:5px;border-radius:8px;padding:8px 10px}
+.part.valida{border-left-color:var(--lavanda)}
+.part.invalida{border-left-color:var(--rosa)}
+.part.num{grid-template-columns:auto minmax(0,1fr) 96px 96px 104px minmax(0,1.2fr) auto}
+.part.cat{grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr) auto}
+@media (max-width:980px){
+  .part.num{grid-template-columns:auto 1fr 1fr 1fr auto}
+  .part.num .c-nome,.part.num .c-esp{grid-column:1/-2}
+  .part.cat{grid-template-columns:auto 1fr auto}
+  .part.cat .c-nome,.part.cat .c-ex,.part.cat .c-esp{grid-column:1/-2}
+}
+.part .seg button{min-height:38px}
+.part .seg [data-valida="1"][aria-pressed=true]{background:var(--lavanda);color:var(--tinta);font-weight:700}
+.part .seg [data-valida="0"][aria-pressed=true]{background:var(--rosa);color:#fff;font-weight:700}
+.var-rodape{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.var-rodape .dir{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.faixa-rapida{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:#fff;border:1.5px dashed var(--lavanda);border-radius:8px;padding:10px;margin-top:10px}
+.faixa-rapida input{width:110px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.chip{border:2px solid var(--tinta);border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;gap:0;min-width:120px}
+.chip.valida{background:var(--lavanda)}
+.chip.invalida{background:repeating-linear-gradient(45deg,var(--rosa-clara) 0 6px,#fff 6px 11px)}
+.chip b{font-size:14px}
+.chip small{font-size:12.5px;color:var(--tinta-2)}
+.chip.invalida small{color:var(--rosa)}
+.var-avisos{margin-top:6px}
+.opcoes-ct{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-bottom:14px}
+.opcoes-ct label{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+.opcoes-ct input{width:18px;height:18px;accent-color:var(--tinta)}
+.por-var{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--tinta-2);margin:-6px 0 14px}
+.por-var b{color:var(--tinta)}
+.val-ct{font-family:var(--mao);font-weight:700;font-size:18px;color:var(--azul-caneta)}
+.val-ct.inv{color:var(--rosa)}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Técnicas de teste">
+  <div class="wrap nav-in">
+    <a class="logo" href="../">técnicas de teste</a>
+    <ul>
+      <li><a href="../particionamento/" aria-current="page">Particionamento</a></li>
+      <li><a href="../valor-limite/">Valor limite</a></li>
+      <li><a href="../tabela-decisao/">Tabela de decisão</a></li>
+      <li><a href="../transicao-estado/">Transição de estado</a></li>
+    </ul>
+  </div>
+</nav>
+<div class="wrap">
+
+<header class="topo">
+  <div>
+    <h1><span class="mao">técnica de teste caixa-preta</span>Particionamento de equivalência</h1>
+    <p>Divida cada entrada em partições, grupos de valores que o sistema deve tratar do mesmo jeito, e teste um valor de cada uma. Segue a seção 4.2.1 do syllabus ISTQB CTFL v4.0.1.</p>
+    <ol class="passos">
+      <li>Cadastre as variáveis</li>
+      <li>Divida em partições válidas e inválidas</li>
+      <li>Gere um teste por partição</li>
+      <li>Exporte os casos de teste</li>
+    </ol>
+  </div>
+  <div class="acoes-topo">
+    <label class="sr" for="sel-exemplo">Ver um exemplo</label>
+    <select id="sel-exemplo">
+      <option value="">Ver um exemplo…</option>
+      <option value="desconto">Desconto por quantidade</option>
+      <option value="cadastro">Cadastro de usuário (várias variáveis)</option>
+      <option value="pagamento">Pagamento (valores com centavos)</option>
+    </select>
+    <button class="btn leve" id="btn-abrir" type="button">Abrir projeto</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    <button class="btn leve" id="btn-salvar" type="button">Salvar projeto</button>
+    <button class="btn leve" id="btn-nova" type="button">Novo</button>
+  </div>
+</header>
+
+<main>
+  <section class="bloco editor" aria-labelledby="t-regra">
+    <h2 id="t-regra">Regra de negócio</h2>
+    <p class="sub">De onde vêm as variáveis e as partições: história de usuário, critérios de aceite ou especificação.</p>
+    <div class="grade-regra">
+      <div>
+        <label class="campo" for="titulo">Título <span class="leve">(opcional)</span></label>
+        <input type="text" id="titulo" placeholder="Ex.: Cadastro de usuário">
+      </div>
+      <div>
+        <label class="campo" for="historia">História de usuário ou critérios de aceite <span class="leve">(opcional)</span></label>
+        <textarea id="historia" placeholder="Como …, quero …, para …&#10;Critérios de aceite:&#10;1- …"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-var">
+    <h2 id="t-var">Variáveis e partições <a class="ref" href="#ctfl-particoes">CTFL 4.2.1</a></h2>
+    <p class="sub">Cada entrada (ou saída, configuração, tempo…) vira uma variável. Divida os valores possíveis em partições que não se sobrepõem: <b>válidas</b> (o sistema deve processar) e <b>inválidas</b> (o sistema deve rejeitar).</p>
+    <div id="lista-var"></div>
+    <div class="linha-botoes no-print">
+      <button class="btn" type="button" data-add-var="num">Adicionar variável numérica</button>
+      <button class="btn" type="button" data-add-var="cat">Adicionar variável de categorias</button>
+    </div>
+    <p class="dica no-print">Numérica: valores ordenados, como idade, quantidade ou preço. Categorias: opções sem ordem, como forma de pagamento ou tipo de plano.</p>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-ct">
+    <h2 id="t-ct">Casos de teste <a class="ref" href="#ctfl-cobertura">CTFL 4.2.1</a></h2>
+    <p class="sub">Cada partição precisa ser exercitada por pelo menos um caso de teste. Com várias variáveis, a ferramenta monta o mínimo de casos para a cobertura <b>Each Choice</b>.</p>
+    <div class="opcoes-ct no-print">
+      <label><input type="checkbox" id="um-invalido"> Um valor inválido por caso de teste</label>
+      <span class="dica" style="margin:0">Recomendado: com dois valores inválidos no mesmo teste, a rejeição de um pode esconder um defeito no outro.</span>
+    </div>
+    <div id="area-testes"></div>
+    <div class="exportar">
+      <span>Exportar:</span>
+      <button class="btn mini" type="button" data-exp="md">Markdown</button>
+      <button class="btn mini" type="button" data-exp="csv">CSV (Excel)</button>
+      <button class="btn mini" type="button" data-exp="feature">Gherkin (.feature)</button>
+      <button class="btn mini" type="button" data-exp="copiar">Copiar casos de teste</button>
+      <button class="btn mini" type="button" data-exp="imprimir">Imprimir / PDF</button>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-ref" id="ctfl">
+    <h2 id="t-ref">O que o CTFL diz sobre a técnica</h2>
+    <p class="sub">Resumo da seção 4.2.1 (Particionamento de equivalência) do syllabus ISTQB Certified Tester Foundation Level v4.0.1, de 2024. No syllabus anterior, de 2018 (v3.1), o tema está na mesma seção 4.2.1.</p>
+    <div class="ctfl">
+      <section>
+        <h3>Objetivo de aprendizagem FL-4.2.1 (K3)</h3>
+        <p>Usar o particionamento de equivalência para derivar casos de teste. K3 significa aplicar a técnica, não só reconhecê-la.</p>
+      </section>
+      <section>
+        <h3>A ideia</h3>
+        <p>Os dados são divididos em <em>partições</em> (classes de equivalência) cujos elementos o sistema deve processar do mesmo jeito. Se um valor de uma partição revela um defeito, os outros também revelariam; por isso basta testar um valor de cada.</p>
+      </section>
+      <section id="ctfl-particoes">
+        <h3>Onde aplicar</h3>
+        <p>Partições podem ser identificadas para entradas, saídas, configurações, valores internos, valores ligados a tempo e parâmetros de interface. Podem ser contínuas ou discretas, ordenadas ou não, finitas ou infinitas.</p>
+      </section>
+      <section>
+        <h3>Regras das partições</h3>
+        <p>As partições <em>não podem se sobrepor</em> e precisam ser <em>não vazias</em>. A ferramenta avisa quando isso acontece e quando sobra uma faixa de valores sem partição.</p>
+      </section>
+      <section>
+        <h3>Válidas e inválidas</h3>
+        <p>Uma partição <em>válida</em> tem valores que o sistema deve processar. Uma <em>inválida</em> tem valores que devem ser ignorados ou rejeitados, ou para os quais a especificação não define processamento.</p>
+      </section>
+      <section id="ctfl-cobertura">
+        <h3>Cobertura</h3>
+        <p>Os itens de cobertura são as partições, inclusive as inválidas. Cobertura = partições exercitadas ÷ partições identificadas, em porcentagem. 100% exige um teste para cada partição.</p>
+      </section>
+      <section>
+        <h3>Each Choice</h3>
+        <p>Com vários conjuntos de partições (várias variáveis), o critério mais simples é o <em>Each Choice</em>: cada partição de cada conjunto é exercitada pelo menos uma vez. Ele não considera combinações de partições; para combinações, veja a tabela de decisão.</p>
+      </section>
+      <section>
+        <h3>Ligação com outras técnicas</h3>
+        <p>Partições numéricas ordenadas são o ponto de partida da análise de valor limite (4.2.2). Partições também podem virar condições de entrada estendida numa tabela de decisão (4.2.3). Use os botões de cada variável para levá-las até lá.</p>
+      </section>
+    </div>
+    <p class="fontes">Fontes:
+      <a href="https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf" target="_blank" rel="noopener">ISTQB CTFL Syllabus v4.0.1 (PDF)</a>,
+      <a href="https://bstqb.org.br/b9/sobre-ctfl" target="_blank" rel="noopener">BSTQB — CTFL em português</a>,
+      <a href="https://istqb-glossary.page/pt/" target="_blank" rel="noopener">Glossário ISTQB em português</a>.
+    </p>
+  </section>
+</main>
+
+<footer>Ferramenta gratuita para estudar e aplicar técnicas de teste. Os dados ficam salvos só neste navegador; use “Salvar projeto” para guardar um arquivo. ISTQB® e CTFL são marcas do International Software Testing Qualifications Board; esta ferramenta não é oficial nem afiliada ao ISTQB.</footer>
+</div>
+
+<script src="../assets/comum.js"></script>
+<script src="../assets/particoes.js"></script>
+<script>
+{
+"use strict";
+const { esc, $, uid, aviso, nomeArquivo, baixar, copiar, abrirArquivoJSON, armazenamento, gravadorAtrasado, transferencia, lerNumero, fmtNumero } = TT;
+const P = TT.particoes;
+const CHAVE = "tecnicas-de-teste:particionamento:v1";
+const REF = "Técnica: particionamento de equivalência (ISTQB CTFL v4.0.1, seção 4.2.1, objetivo FL-4.2.1, K3)";
+
+/* ---------- exemplos ---------- */
+const pn = (de, ate, valida, esperado, nome) => ({ id: uid(), nome: nome || "", de, ate, valida, valor: "", esperado: esperado || "" });
+const pc = (nome, valor, valida, esperado) => ({ id: uid(), nome, de: "", ate: "", valida, valor, esperado: esperado || "" });
+const EXEMPLOS = {
+  desconto: () => ({
+    titulo: "Desconto por quantidade",
+    historia: "Como cliente da loja,\nquero ganhar desconto ao comprar mais unidades,\npara economizar em compras maiores.\n\nCritérios de aceite:\n1- De 1 a 9 unidades: sem desconto.\n2- De 10 a 49 unidades: 5% de desconto.\n3- De 50 a 100 unidades: 10% de desconto.\n4- O limite por pedido é 100 unidades.",
+    umInvalido: true, executados: {},
+    variaveis: [{ id: uid(), nome: "Quantidade", tipo: "num", casas: 0, particoes: [
+      pn("", "0", false, "Mostrar “quantidade inválida”"),
+      pn("1", "9", true, "Sem desconto"),
+      pn("10", "49", true, "5% de desconto"),
+      pn("50", "100", true, "10% de desconto"),
+      pn("101", "", false, "Mostrar “limite de 100 unidades”")
+    ]}]
+  }),
+  cadastro: () => ({
+    titulo: "Cadastro de usuário",
+    historia: "Como visitante,\nquero criar minha conta,\npara usar o sistema.\n\nCritérios de aceite:\n1- Idade mínima de 18 anos e máxima de 120.\n2- Senha com 8 a 64 caracteres.\n3- O plano escolhido deve ser Gratuito ou Premium.",
+    umInvalido: true, executados: {},
+    variaveis: [
+      { id: uid(), nome: "Idade", tipo: "num", casas: 0, particoes: [
+        pn("", "17", false, "Rejeitar: menor de idade"),
+        pn("18", "120", true, "Aceitar idade"),
+        pn("121", "", false, "Rejeitar: idade inválida")
+      ]},
+      { id: uid(), nome: "Tamanho da senha (caracteres)", tipo: "num", casas: 0, particoes: [
+        pn("0", "7", false, "Rejeitar: senha curta"),
+        pn("8", "64", true, "Aceitar senha"),
+        pn("65", "", false, "Rejeitar: senha longa")
+      ]},
+      { id: uid(), nome: "Plano", tipo: "cat", casas: 0, particoes: [
+        pc("Gratuito", "Gratuito", true, "Conta gratuita"),
+        pc("Premium", "Premium", true, "Conta premium"),
+        pc("Nenhum plano escolhido", "(vazio)", false, "Rejeitar: escolha um plano")
+      ]}
+    ]
+  }),
+  pagamento: () => ({
+    titulo: "Pagamento",
+    historia: "Como cliente,\nquero pagar minha compra pela forma que preferir,\npara concluir o pedido.\n\nCritérios de aceite:\n1- Formas aceitas: cartão de crédito, Pix e boleto.\n2- O valor da compra deve ser de R$ 0,01 a R$ 5.000,00.",
+    umInvalido: true, executados: {},
+    variaveis: [
+      { id: uid(), nome: "Forma de pagamento", tipo: "cat", casas: 0, particoes: [
+        pc("Cartão de crédito", "Cartão de crédito", true, ""),
+        pc("Pix", "Pix", true, ""),
+        pc("Boleto", "Boleto", true, ""),
+        pc("Nenhuma forma escolhida", "(vazio)", false, "Rejeitar: escolha a forma de pagamento")
+      ]},
+      { id: uid(), nome: "Valor da compra (R$)", tipo: "num", casas: 2, particoes: [
+        pn("", "0,00", false, "Rejeitar: valor inválido"),
+        pn("0,01", "5000,00", true, "Pagamento aprovado"),
+        pn("5000,01", "", false, "Rejeitar: acima do limite")
+      ]}
+    ]
+  })
+};
+const vazio = () => ({ titulo: "", historia: "", umInvalido: true, executados: {}, variaveis: [] });
+
+function normalizar(o){
+  if(!o || typeof o !== "object" || !Array.isArray(o.variaveis)) return null;
+  return {
+    titulo: String(o.titulo || ""), historia: String(o.historia || ""),
+    umInvalido: o.umInvalido !== false,
+    executados: (o.executados && typeof o.executados === "object") ? o.executados : {},
+    variaveis: o.variaveis.map(v => ({
+      id: String(v.id || uid()), nome: String(v.nome || ""), tipo: v.tipo === "cat" ? "cat" : "num",
+      casas: [0,1,2,3].includes(Number(v.casas)) ? Number(v.casas) : 0,
+      particoes: (Array.isArray(v.particoes) ? v.particoes : []).map(p => ({
+        id: String(p.id || uid()), nome: String(p.nome || ""), de: String(p.de ?? ""), ate: String(p.ate ?? ""),
+        valida: p.valida !== false, valor: String(p.valor ?? ""), esperado: String(p.esperado || "")
+      }))
+    }))
+  };
+}
+
+let S = normalizar(armazenamento.ler(CHAVE)) || vazio();
+const UI = { faixaAberta: null };
+const salvarLocal = gravadorAtrasado(CHAVE, () => S);
+
+/* ---------- modelo ---------- */
+const achaVar = id => S.variaveis.find(v => v.id === id);
+function problemas(v){
+  if(v.tipo === "num") return P.validar(v);
+  const erros = [], avisos = [];
+  const nome = v.nome.trim() || "variável sem nome";
+  if(!v.particoes.length) erros.push(`“${nome}” ainda não tem partições.`);
+  v.particoes.forEach((p, i) => { if(!p.nome.trim()) erros.push(`“${nome}”, partição ${i + 1}: dê um nome à partição.`); });
+  const nomes = v.particoes.map(p => p.nome.trim().toLowerCase()).filter(Boolean);
+  if(new Set(nomes).size !== nomes.length) erros.push(`“${nome}” tem partições com o mesmo nome. No CTFL, as partições não se sobrepõem.`);
+  if(v.particoes.length && !v.particoes.some(p => !p.valida)) avisos.push(`“${nome}” não tem partição inválida. O que acontece com um valor fora da lista, ou vazio?`);
+  return { erros, avisos };
+}
+function rotuloPart(v, p){ return v.tipo === "num" ? P.rotulo(p, v.casas) : (p.nome.trim() || "(sem nome)"); }
+function valorTeste(v, p){
+  if(v.tipo === "num") return fmtNumero(P.representante(p, v.casas), v.casas);
+  return p.valor.trim() || p.nome.trim();
+}
+function partsOrdenadas(v){
+  if(v.tipo !== "num") return v.particoes.slice();
+  return P.ordenar(v);
+}
+
+function calcular(){
+  const R = { porVar: {}, prontas: [], erros: [], avisos: [] };
+  S.variaveis.forEach(v => {
+    const pr = problemas(v);
+    if(!v.nome.trim()) pr.erros.unshift("Dê um nome à variável.");
+    R.porVar[v.id] = pr;
+    if(!pr.erros.length) R.prontas.push(v);
+  });
+  R.casos = gerarCasos(R.prontas);
+  R.total = R.prontas.reduce((t, v) => t + v.particoes.length, 0);
+  const exercitadas = new Set();
+  R.casos.filter(c => c.executado).forEach(c => c.valores.forEach(x => exercitadas.add(x.varId + ":" + x.partId)));
+  R.exercitadas = exercitadas;
+  return R;
+}
+
+function gerarCasos(vars){
+  if(!vars.length) return [];
+  const info = vars.map(v => {
+    const ps = partsOrdenadas(v);
+    return { v, todas: ps, validas: ps.filter(p => p.valida), invalidas: ps.filter(p => !p.valida) };
+  });
+  const linhas = [];
+  const item = (v, p) => ({ varId: v.id, var: v.nome, partId: p.id, rotulo: rotuloPart(v, p), valor: valorTeste(v, p), valida: p.valida, esperado: p.esperado.trim() });
+  if(S.umInvalido){
+    const n = Math.max(0, ...info.map(i => i.validas.length));
+    for(let k = 0; k < n; k++){
+      linhas.push(info.map(i => {
+        const lista = i.validas.length ? i.validas : i.todas;
+        return item(i.v, lista[k % lista.length]);
+      }));
+    }
+    info.forEach((i, idx) => i.invalidas.forEach(pInv => {
+      linhas.push(info.map((j, jdx) => {
+        if(jdx === idx) return item(j.v, pInv);
+        const lista = j.validas.length ? j.validas : j.todas;
+        return item(j.v, lista[0]);
+      }));
+    }));
+  }else{
+    const n = Math.max(...info.map(i => i.todas.length));
+    for(let k = 0; k < n; k++) linhas.push(info.map(i => item(i.v, i.todas[k % i.todas.length])));
+  }
+  return linhas.map((valores, k) => {
+    const inval = valores.filter(x => !x.valida);
+    let esperado;
+    if(inval.length) esperado = inval.map(x => x.esperado || `Rejeitar: ${x.var} inválido(a)`).join("; ");
+    else esperado = valores.map(x => x.esperado).filter(Boolean).join("; ") || "Aceitar";
+    const chave = valores.map(x => x.varId + ":" + x.partId).sort().join("|");
+    return { id: "CT" + String(k + 1).padStart(2, "0"), valores, esperado, chave, invalidos: inval.length, executado: !!S.executados[chave] };
+  });
+}
+
+/* ---------- render: editor ---------- */
+const PREC = [["0","inteiros"],["1","1 casa decimal"],["2","2 casas decimais"],["3","3 casas decimais"]];
+function renderEditor(){
+  $("#titulo").value = S.titulo;
+  $("#historia").value = S.historia;
+  $("#um-invalido").checked = S.umInvalido;
+  const area = $("#lista-var");
+  if(!S.variaveis.length){
+    area.innerHTML = `<div class="vazio"><p>Comece adicionando uma variável, como “Idade” ou “Forma de pagamento”, ou abra um exemplo para ver como fica.</p>
+      <div class="botoes">
+        <button class="btn" type="button" data-exemplo="desconto">Desconto por quantidade</button>
+        <button class="btn" type="button" data-exemplo="cadastro">Cadastro de usuário</button>
+        <button class="btn" type="button" data-exemplo="pagamento">Pagamento</button>
+      </div></div>`;
+    return;
+  }
+  area.innerHTML = S.variaveis.map((v, i) => {
+    const id = esc(v.id);
+    return `<article class="var-card" data-var="${id}" aria-label="Variável ${i + 1}">
+      <div class="var-cab">
+        <span class="num" aria-hidden="true">${i + 1}</span>
+        <div><label class="mini-lbl" for="vn-${id}">Nome da variável</label>
+          <input type="text" id="vn-${id}" data-campo="nome" value="${esc(v.nome)}" placeholder="${v.tipo === "num" ? "Ex.: Idade" : "Ex.: Forma de pagamento"}"></div>
+        <div class="so-largo"><label class="mini-lbl" for="vt-${id}">Tipo</label>
+          <select id="vt-${id}" data-campo="tipo">
+            <option value="num"${v.tipo === "num" ? " selected" : ""}>Numérica (ordenada)</option>
+            <option value="cat"${v.tipo === "cat" ? " selected" : ""}>Categorias (sem ordem)</option>
+          </select></div>
+        ${v.tipo === "num" ? `<div class="so-largo"><label class="mini-lbl" for="vc-${id}">Precisão</label>
+          <select id="vc-${id}" data-campo="casas">${PREC.map(([val, t]) => `<option value="${val}"${String(v.casas) === val ? " selected" : ""}>${t}</option>`).join("")}</select></div>` : `<span></span>`}
+        <div class="ord">
+          <button class="icone" type="button" data-mover-var="-1" aria-label="Mover variável ${i + 1} para cima" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="icone" type="button" data-mover-var="1" aria-label="Mover variável ${i + 1} para baixo" ${i === S.variaveis.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="icone" type="button" data-remover-var aria-label="Remover variável ${i + 1}">✕</button>
+        </div>
+      </div>
+      <ol class="parts">${v.particoes.map((p, j) => linhaParticao(v, p, j)).join("")}</ol>
+      ${UI.faixaAberta === v.id ? `<div class="faixa-rapida no-print">
+          <div><label class="mini-lbl" for="fr-min-${id}">Mínimo válido</label><input type="text" inputmode="decimal" id="fr-min-${id}" placeholder="18"></div>
+          <div><label class="mini-lbl" for="fr-max-${id}">Máximo válido</label><input type="text" inputmode="decimal" id="fr-max-${id}" placeholder="65"></div>
+          <button class="btn primario" type="button" data-criar-faixa>Criar partições</button>
+          <button class="btn leve" type="button" data-fechar-faixa>Cancelar</button>
+          <p class="dica" style="flex-basis:100%;margin:0">Cria três partições: abaixo do mínimo (inválida), a faixa válida e acima do máximo (inválida). Substitui as partições atuais.</p>
+        </div>` : ""}
+      <div class="var-rodape no-print">
+        <button class="btn mini" type="button" data-add-part>Adicionar partição</button>
+        ${v.tipo === "num" ? `<button class="btn mini leve" type="button" data-abrir-faixa>Criar a partir da faixa válida</button>` : ""}
+        <span class="dir">
+          ${v.tipo === "num" ? `<button class="btn mini leve" type="button" data-enviar="valor-limite">Usar na análise de valor limite</button>` : ""}
+          <button class="btn mini leve" type="button" data-enviar="tabela-decisao">Usar na tabela de decisão</button>
+        </span>
+      </div>
+      <div class="desenho" data-desenho="${id}"></div>
+      <ul class="avisos var-avisos" data-avisos="${id}"></ul>
+    </article>`;
+  }).join("");
+}
+function linhaParticao(v, p, j){
+  const id = esc(p.id), cls = (p.valida ? "valida" : "invalida") + " " + v.tipo;
+  const seg = `<div><span class="mini-lbl">Partição ${j + 1}</span><div class="seg" role="group" aria-label="Partição ${j + 1} é válida ou inválida">
+      <button type="button" class="sim" data-valida="1" aria-pressed="${p.valida}">Válida</button>
+      <button type="button" class="nao" data-valida="0" aria-pressed="${!p.valida}">Inválida</button></div></div>`;
+  const esp = `<div class="c-esp"><label class="mini-lbl" for="pe-${id}">Resultado esperado <span class="leve">(opcional)</span></label>
+      <input type="text" id="pe-${id}" data-pcampo="esperado" value="${esc(p.esperado)}" placeholder="${p.valida ? "Ex.: Aceitar" : "Ex.: Mostrar erro"}"></div>`;
+  const rem = `<button class="icone" type="button" data-remover-part aria-label="Remover partição ${j + 1}">✕</button>`;
+  if(v.tipo === "num"){
+    return `<li class="part ${cls}" data-part="${id}">${seg}
+      <div class="c-nome"><label class="mini-lbl" for="pn-${id}">Nome <span class="leve">(opcional)</span></label>
+        <input type="text" id="pn-${id}" data-pcampo="nome" value="${esc(p.nome)}" placeholder="${esc(P.faixa(p, v.casas))}"></div>
+      <div><label class="mini-lbl" for="pd-${id}">De</label><input type="text" inputmode="decimal" id="pd-${id}" data-pcampo="de" value="${esc(p.de)}" placeholder="sem limite"></div>
+      <div><label class="mini-lbl" for="pa-${id}">Até</label><input type="text" inputmode="decimal" id="pa-${id}" data-pcampo="ate" value="${esc(p.ate)}" placeholder="sem limite"></div>
+      <div><label class="mini-lbl" for="pv-${id}">Valor de teste</label><input type="text" inputmode="decimal" id="pv-${id}" data-pcampo="valor" value="${esc(p.valor)}" placeholder="automático"></div>
+      ${esp}${rem}</li>`;
+  }
+  return `<li class="part ${cls}" data-part="${id}">${seg}
+    <div class="c-nome"><label class="mini-lbl" for="pn-${id}">Partição (descrição)</label>
+      <input type="text" id="pn-${id}" data-pcampo="nome" value="${esc(p.nome)}" placeholder="${p.valida ? "Ex.: Cartão de crédito" : "Ex.: Nenhuma opção escolhida"}"></div>
+    <div class="c-ex"><label class="mini-lbl" for="pv-${id}">Valor de teste</label>
+      <input type="text" id="pv-${id}" data-pcampo="valor" value="${esc(p.valor)}" placeholder="igual à descrição"></div>
+    ${esp}${rem}</li>`;
+}
+
+/* ---------- render: desenhos, avisos e testes ---------- */
+function renderDesenhos(R){
+  S.variaveis.forEach(v => {
+    const alvo = document.querySelector(`[data-desenho="${CSS.escape(v.id)}"]`);
+    const avisosEl = document.querySelector(`[data-avisos="${CSS.escape(v.id)}"]`);
+    if(!alvo) return;
+    const pr = R.porVar[v.id];
+    if(v.tipo === "num"){
+      if(pr.erros.length || !v.particoes.length){ alvo.innerHTML = ""; }
+      else{
+        const ps = P.ordenar(v), pontos = {};
+        ps.forEach((p, i) => { pontos[i] = { valor: P.representante(p, v.casas) }; });
+        alvo.innerHTML = P.regua(v, { pontos });
+      }
+    }else{
+      alvo.innerHTML = v.particoes.length ? `<div class="chips">${v.particoes.map(p => `<div class="chip ${p.valida ? "valida" : "invalida"}"><b>${esc(p.nome || "(sem nome)")}</b><small>${p.valida ? "válida" : "inválida"}</small><span class="ponto">${esc(valorTeste(v, p))}</span></div>`).join("")}</div>` : "";
+    }
+    avisosEl.innerHTML = pr.erros.map(e => `<li class="lacuna">${esc(e)}</li>`).join("") + pr.avisos.map(a => `<li>${esc(a)}</li>`).join("");
+  });
+}
+
+function renderTestes(R){
+  const area = $("#area-testes");
+  if(!R.casos.length){
+    area.innerHTML = `<p class="vazio-lista">${S.variaveis.length ? "Corrija os pontos marcados nas variáveis para gerar os casos de teste." : "Os casos de teste aparecem quando houver pelo menos uma variável com partições."}</p>`;
+    return;
+  }
+  const pct = R.total ? Math.round(R.exercitadas.size / R.total * 100) : 0;
+  let h = `<div class="cobertura">
+    <span class="pct">${pct}%</span>
+    <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Cobertura de partições"><i style="width:${pct}%"></i></div>
+    <p>${R.exercitadas.size} de ${R.total} partições exercitadas pelos casos marcados como executados${R.prontas.length > 1 ? " (cobertura Each Choice)" : ""}. ${R.casos.length} ${R.casos.length === 1 ? "caso de teste" : "casos de teste"} no total.</p>
+  </div>`;
+  if(R.prontas.length > 1){
+    h += `<div class="por-var">${R.prontas.map(v => {
+      const feitas = v.particoes.filter(p => R.exercitadas.has(v.id + ":" + p.id)).length;
+      return `<span>${esc(v.nome)}: <b>${feitas}/${v.particoes.length}</b></span>`;
+    }).join("")}</div>`;
+  }
+  const varsComErro = S.variaveis.filter(v => R.porVar[v.id].erros.length);
+  if(varsComErro.length) h += `<ul class="avisos" style="margin:0 0 12px"><li>${varsComErro.length === 1 ? "A variável" : "As variáveis"} ${varsComErro.map(v => "“" + esc(v.nome || "sem nome") + "”").join(", ")} ficaram de fora até os problemas serem corrigidos.</li></ul>`;
+  if(!S.umInvalido && R.casos.some(c => c.invalidos > 1)) h += `<ul class="avisos" style="margin:0 0 12px"><li>Há casos com mais de um valor inválido. Se o sistema rejeitar o primeiro, o segundo pode nem ser verificado (mascaramento de defeitos).</li></ul>`;
+  h += `<div style="overflow-x:auto"><table class="ct"><thead><tr><th scope="col">Caso</th>${R.prontas.map(v => `<th scope="col">${esc(v.nome)}</th>`).join("")}<th scope="col">Resultado esperado</th><th scope="col">Executado</th></tr></thead><tbody>`;
+  R.casos.forEach(c => {
+    h += `<tr class="${c.executado ? "feito" : ""}"><td class="id">${c.id}</td>`;
+    c.valores.forEach(x => {
+      h += `<td><span class="val-ct${x.valida ? "" : " inv"}">${esc(x.valor)}</span><br><small>${esc(x.rotulo)}</small> <span class="selo ${x.valida ? "valida" : "invalida"}">${x.valida ? "válida" : "inválida"}</span></td>`;
+    });
+    h += `<td>${esc(c.esperado)}</td><td><input type="checkbox" data-exec="${esc(c.chave)}" ${c.executado ? "checked" : ""} aria-label="Marcar ${c.id} como executado"></td></tr>`;
+  });
+  h += `</tbody></table></div>`;
+  area.innerHTML = h;
+}
+
+let ultimo = null;
+function render(){
+  const R = calcular();
+  ultimo = R;
+  renderDesenhos(R);
+  renderTestes(R);
+  salvarLocal();
+}
+function renderTudo(){ renderEditor(); render(); }
+
+/* ---------- exportação ---------- */
+function exportarMarkdown(R){
+  const md = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+  let t = `# ${S.titulo || "Particionamento de equivalência"}\n\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "> " + l).join("\n") + "\n\n";
+  t += `_${REF}_\n\n## Partições\n\n`;
+  R.prontas.forEach(v => {
+    t += `### ${md(v.nome)}\n\n| Partição | Tipo | Valor de teste | Resultado esperado |\n|---|---|---|---|\n`;
+    partsOrdenadas(v).forEach(p => t += `| ${md(rotuloPart(v, p))} | ${p.valida ? "válida" : "inválida"} | ${md(valorTeste(v, p))} | ${md(p.esperado || "")} |\n`);
+    t += "\n";
+  });
+  const pct = R.total ? Math.round(R.exercitadas.size / R.total * 100) : 0;
+  t += `## Casos de teste\n\nCobertura: ${R.exercitadas.size}/${R.total} partições (${pct}%)\n\n`;
+  t += `| Caso | ${R.prontas.map(v => md(v.nome)).join(" | ")} | Resultado esperado | Executado |\n|---|${R.prontas.map(() => "---").join("|")}|---|:-:|\n`;
+  R.casos.forEach(c => t += `| ${c.id} | ${c.valores.map(x => `**${md(x.valor)}** (${md(x.rotulo)}, ${x.valida ? "válida" : "inválida"})`).join(" | ")} | ${md(c.esperado)} | ${c.executado ? "✔" : ""} |\n`);
+  return t;
+}
+function exportarCSV(R){
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const L = [];
+  L.push(["Variável", "Partição", "Tipo", "Valor de teste", "Resultado esperado"].map(q).join(";"));
+  R.prontas.forEach(v => partsOrdenadas(v).forEach(p => L.push([v.nome, rotuloPart(v, p), p.valida ? "válida" : "inválida", valorTeste(v, p), p.esperado].map(q).join(";"))));
+  L.push("");
+  L.push(["Caso", ...R.prontas.flatMap(v => [v.nome, v.nome + " (partição)"]), "Resultado esperado", "Executado"].map(q).join(";"));
+  R.casos.forEach(c => L.push([c.id, ...c.valores.flatMap(x => [x.valor, x.rotulo + (x.valida ? " (válida)" : " (inválida)")]), c.esperado, c.executado ? "sim" : "não"].map(q).join(";")));
+  L.push(""); L.push(q(REF));
+  return "﻿" + L.join("\r\n");
+}
+function exportarGherkin(R){
+  const limpa = s => String(s).replace(/[<>|]/g, "").trim();
+  let t = `# language: pt\n# ${REF}\n\nFuncionalidade: ${S.titulo || "Particionamento de equivalência"}\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "  " + l).join("\n") + "\n";
+  t += `\n  Esquema do Cenário: ${S.titulo || "Partições"} - <caso>\n`;
+  R.prontas.forEach((v, i) => t += `    ${i === 0 ? "Dado" : "E"} que "${v.nome.replace(/"/g, "'")}" é "<${limpa(v.nome)}>"\n`);
+  t += `    Então o resultado deve ser "<resultado esperado>"\n\n    Exemplos:\n`;
+  const cab = ["caso", "partições", ...R.prontas.map(v => limpa(v.nome)), "resultado esperado"];
+  const linhas = R.casos.map(c => [c.id, c.valores.map(x => x.rotulo).join(" + "), ...c.valores.map(x => x.valor), c.esperado].map(limpa));
+  const larg = cab.map((c, i) => Math.max(c.length, ...linhas.map(l => l[i].length)));
+  const fmt = l => "      | " + l.map((x, i) => x.padEnd(larg[i])).join(" | ") + " |\n";
+  t += fmt(cab); linhas.forEach(l => t += fmt(l));
+  return t;
+}
+function textoCasos(R){
+  return R.casos.map(c => `${c.id}\n` + c.valores.map((x, i) => `  ${i === 0 ? "Dado" : "E"} ${x.var} = ${x.valor} (${x.rotulo}, ${x.valida ? "válida" : "inválida"})`).join("\n") + `\n  Então ${c.esperado}`).join("\n\n");
+}
+
+/* ---------- eventos ---------- */
+function novaParticao(v){
+  return { id: uid(), nome: "", de: "", ate: "", valida: true, valor: "", esperado: "" };
+}
+function novaVariavel(tipo){
+  const v = { id: uid(), nome: "", tipo, casas: 0, particoes: [] };
+  if(tipo === "cat") v.particoes = [ { ...novaParticao(), valida: true }, { ...novaParticao(), valida: false } ];
+  else UI.faixaAberta = v.id;
+  return v;
+}
+
+$("#titulo").addEventListener("input", e => { S.titulo = e.target.value; salvarLocal(); });
+$("#historia").addEventListener("input", e => { S.historia = e.target.value; salvarLocal(); });
+$("#um-invalido").addEventListener("change", e => { S.umInvalido = e.target.checked; render(); });
+
+document.addEventListener("input", e => {
+  const card = e.target.closest("[data-var]"); if(!card) return;
+  const v = achaVar(card.dataset.var); if(!v) return;
+  const li = e.target.closest("[data-part]");
+  if(li && e.target.dataset.pcampo){
+    const p = v.particoes.find(x => x.id === li.dataset.part); if(!p) return;
+    p[e.target.dataset.pcampo] = e.target.value;
+    if(e.target.dataset.pcampo === "de" || e.target.dataset.pcampo === "ate"){
+      const nome = document.getElementById("pn-" + p.id); if(nome) nome.placeholder = P.faixa(p, v.casas);
+    }
+    render(); return;
+  }
+  if(e.target.dataset.campo === "nome"){ v.nome = e.target.value; render(); }
+});
+document.addEventListener("change", e => {
+  if(e.target.dataset.exec !== undefined){
+    if(e.target.checked) S.executados[e.target.dataset.exec] = true; else delete S.executados[e.target.dataset.exec];
+    render(); return;
+  }
+  const card = e.target.closest("[data-var]"); if(!card) return;
+  const v = achaVar(card.dataset.var); if(!v) return;
+  if(e.target.dataset.campo === "tipo"){
+    v.tipo = e.target.value;
+    if(v.tipo === "num" && !v.particoes.some(p => p.de || p.ate)){ v.particoes = []; UI.faixaAberta = v.id; }
+    renderTudo(); return;
+  }
+  if(e.target.dataset.campo === "casas"){ v.casas = Number(e.target.value); renderTudo(); }
+});
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.exemplo){ carregarExemplo(b.dataset.exemplo); return; }
+  if(b.dataset.addVar){
+    const v = novaVariavel(b.dataset.addVar);
+    S.variaveis.push(v); renderTudo();
+    document.getElementById("vn-" + v.id)?.focus();
+    return;
+  }
+  if(b.dataset.exp){ exportar(b.dataset.exp); return; }
+
+  const card = b.closest("[data-var]"); if(!card) return;
+  const v = achaVar(card.dataset.var); if(!v) return;
+  const iv = S.variaveis.indexOf(v);
+
+  if(b.hasAttribute("data-remover-var")){
+    if((v.nome || v.particoes.length) && !confirm(`Remover a variável “${v.nome || "sem nome"}” e suas partições?`)) return;
+    S.variaveis.splice(iv, 1); renderTudo(); return;
+  }
+  if(b.dataset.moverVar){
+    const j = iv + Number(b.dataset.moverVar);
+    if(j >= 0 && j < S.variaveis.length){ [S.variaveis[iv], S.variaveis[j]] = [S.variaveis[j], S.variaveis[iv]]; renderTudo(); }
+    return;
+  }
+  if(b.hasAttribute("data-add-part")){
+    const p = novaParticao(v); v.particoes.push(p); renderTudo();
+    document.getElementById((v.tipo === "num" ? "pd-" : "pn-") + p.id)?.focus();
+    return;
+  }
+  if(b.hasAttribute("data-abrir-faixa")){ UI.faixaAberta = v.id; renderTudo(); document.getElementById("fr-min-" + v.id)?.focus(); return; }
+  if(b.hasAttribute("data-fechar-faixa")){ UI.faixaAberta = null; renderTudo(); return; }
+  if(b.hasAttribute("data-criar-faixa")){
+    const min = lerNumero(document.getElementById("fr-min-" + v.id).value), max = lerNumero(document.getElementById("fr-max-" + v.id).value);
+    if(min === null || max === null){ aviso("Informe o mínimo e o máximo válidos."); return; }
+    if(min > max){ aviso("O mínimo precisa ser menor ou igual ao máximo."); return; }
+    v.particoes = P.deFaixaValida(min, max, v.casas, uid);
+    UI.faixaAberta = null; renderTudo(); aviso("Partições criadas.");
+    return;
+  }
+  if(b.dataset.enviar){
+    const pr = ultimo.porVar[v.id];
+    if(pr.erros.length){ aviso("Corrija os problemas desta variável antes de enviá-la."); return; }
+    armazenamento.gravar(CHAVE, S);
+    transferencia.enviar({ tipo: "variavel", origem: "particionamento", variavel: {
+      nome: v.nome, casas: v.casas, tipo: v.tipo,
+      particoes: partsOrdenadas(v).map(p => ({ nome: p.nome, de: p.de, ate: p.ate, valida: p.valida, esperado: p.esperado, rotulo: rotuloPart(v, p) }))
+    }}, "../" + b.dataset.enviar + "/");
+    return;
+  }
+  const li = b.closest("[data-part]");
+  if(li){
+    const p = v.particoes.find(x => x.id === li.dataset.part); if(!p) return;
+    if(b.hasAttribute("data-remover-part")){ v.particoes = v.particoes.filter(x => x !== p); renderTudo(); return; }
+    if(b.dataset.valida){
+      p.valida = b.dataset.valida === "1";
+      li.className = `part ${p.valida ? "valida" : "invalida"} ${v.tipo}`;
+      li.querySelectorAll("[data-valida]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.valida === b.dataset.valida)));
+      render(); return;
+    }
+  }
+});
+
+function exportar(tipo){
+  const R = ultimo;
+  if(tipo === "imprimir"){ window.print(); return; }
+  if(!R || !R.casos.length){ aviso("Cadastre as partições antes de exportar."); return; }
+  const nome = ext => nomeArquivo(S.titulo, "particionamento", ext);
+  if(tipo === "md"){ baixar(exportarMarkdown(R), nome("md"), "text/markdown;charset=utf-8"); aviso("Markdown exportado."); }
+  if(tipo === "csv"){ baixar(exportarCSV(R), nome("csv"), "text/csv;charset=utf-8"); aviso("CSV exportado."); }
+  if(tipo === "feature"){ baixar(exportarGherkin(R), nome("feature"), "text/plain;charset=utf-8"); aviso("Gherkin exportado."); }
+  if(tipo === "copiar") copiar(textoCasos(R), "Casos de teste copiados.");
+}
+
+function carregarExemplo(nome){
+  if(S.variaveis.length && !confirm("Abrir o exemplo substitui o que está na tela. Continuar?")){ $("#sel-exemplo").value = ""; return; }
+  S = EXEMPLOS[nome](); UI.faixaAberta = null;
+  $("#sel-exemplo").value = "";
+  renderTudo(); aviso("Exemplo carregado.");
+}
+$("#sel-exemplo").addEventListener("change", e => { if(e.target.value) carregarExemplo(e.target.value); });
+$("#btn-nova").addEventListener("click", () => {
+  if(S.variaveis.length && !confirm("Começar do zero apaga o que está neste navegador. Salve o projeto antes se quiser guardá-lo. Continuar?")) return;
+  S = vazio(); UI.faixaAberta = null; renderTudo();
+});
+$("#btn-salvar").addEventListener("click", () => {
+  baixar(JSON.stringify({ formato: "tecnicas-de-teste/particionamento", versao: 1, ...S }, null, 2), nomeArquivo(S.titulo, "particionamento", "json"), "application/json");
+  aviso("Projeto salvo.");
+});
+$("#btn-abrir").addEventListener("click", () => $("#arquivo").click());
+abrirArquivoJSON($("#arquivo"), dados => {
+  const novo = normalizar(dados);
+  if(!novo){ aviso("Esse arquivo não é um projeto de particionamento."); return; }
+  S = novo; UI.faixaAberta = null; renderTudo(); aviso("Projeto aberto.");
+});
+
+renderTudo();
+}
+</script>
+</body>
+</html>

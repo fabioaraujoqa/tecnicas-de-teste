@@ -1,61 +1,61 @@
-# Tabela de Decisão — gerador de casos de teste (CTFL 4.2.3)
+# Técnicas de teste — ferramentas gratuitas baseadas no CTFL
 
-Ferramenta gratuita, em português, para montar a tabela de decisão de qualquer regra de negócio e gerar os casos de teste com cobertura.
+Site com uma ferramenta para cada técnica de teste caixa-preta da seção 4.2 do syllabus ISTQB CTFL v4.0.1. Em português, sem cadastro e sem build: HTML, CSS e JavaScript puros.
 
-Baseada na seção **4.2.3 — Teste de tabela de decisão** do syllabus ISTQB CTFL v4.0.1 (objetivo de aprendizagem FL-4.2.3, K3). Não é uma ferramenta oficial do ISTQB.
+Publicado em https://tecnicas-de-teste.vercel.app/
 
-## Como usar
+| Página | Seção do CTFL | O que faz |
+|---|---|---|
+| `/` | — | Apresenta as técnicas e leva para cada ferramenta |
+| `/particionamento/` | 4.2.1 | Variáveis numéricas ou de categorias, partições válidas e inválidas, valor de teste de cada partição, casos de teste com cobertura Each Choice |
+| `/valor-limite/` | 4.2.2 | Valores-limite e vizinhos nas versões de 2 e de 3 valores, com a precisão de cada variável e o motivo de cada valor |
+| `/tabela-decisao/` | 4.2.3 | Condições e ações, tabela completa, sem inviáveis e minimizada, preenchimento regra a regra, lacunas |
+| `/transicao-estado/` | 4.2.4 | Estados, eventos e transições (com guarda e ação), diagrama, tabela de estados e testes para todos os estados, transições válidas e todas as transições |
 
-1. **Escreva as condições**, uma por linha, como perguntas de sim ou não (`Usuário cadastrado?`). Para uma condição com vários valores (entrada estendida), use dois-pontos e ponto e vírgula: `Faixa de renda: até R$ 2.000; R$ 2.001 a R$ 5.000; acima de R$ 5.000`.
-2. **Escreva as ações**, uma por linha (`Acessar o sistema`).
-3. Clique em **Montar tabela**. O preenchimento **regra a regra** abre sozinho: para cada combinação, diga se cada ação ocorre ou não, ou marque a combinação como impossível (N/A).
-4. Veja a tabela **completa**, **sem inviáveis** ou **minimizada**, marque os casos executados e **exporte** (Markdown, CSV, Gherkin, PDF).
+As técnicas se ligam: no particionamento, cada variável pode ser enviada para a análise de valor limite ou virar uma condição de entrada estendida na tabela de decisão.
 
-Quem prefere pode trocar para **Editar uma a uma** e clicar direto nas células da tabela.
+Todas as páginas exportam Markdown, CSV (abre no Excel), Gherkin em português e PDF (impressão), salvam sozinhas no navegador e permitem salvar/abrir o projeto em `.json`.
 
-## O que tem
+## Estrutura
 
-- Condições booleanas (entrada limitada) ou com valores/partições (entrada estendida).
-- Notações T/F com X (CTFL), V/F, Sim/Não, 1/0; colunas como “Regra” ou “Cenário”.
-- Lacunas: regras viáveis sem resultado definido aparecem como “pergunte ao PO”.
-- Cobertura = colunas exercitadas ÷ colunas viáveis.
-- Exemplos: login com bloqueio de conta (com combinações N/A), frete grátis e cupom, aprovação de crédito (entrada estendida).
-- Salva sozinho no navegador; “Salvar projeto” gera um `.json` para guardar ou compartilhar.
-- Fontes hospedadas no próprio site (pasta `fonts/`), sem chamadas a serviços externos.
+```
+index.html                 página inicial
+particionamento/index.html
+valor-limite/index.html
+tabela-decisao/index.html
+transicao-estado/index.html
+assets/estilo.css          visual compartilhado
+assets/comum.js            funções compartilhadas (arquivos, avisos, armazenamento, transferência entre técnicas)
+assets/particoes.js        partições numéricas (usado por particionamento e valor limite)
+fonts/                     Atkinson Hyperlegible e Kalam (SIL Open Font License)
+og/                        imagens de prévia para LinkedIn e outras redes
+vercel.json                trailingSlash: true, para os caminhos relativos funcionarem em /pagina e /pagina/
+```
 
-## Publicar no Vercel
+O diagrama da transição de estado usa o [Mermaid](https://mermaid.js.org/) 11.17.2, carregado do jsDelivr. Se ele não carregar, a tabela de estados continua mostrando o mesmo modelo.
 
-Site estático, sem build.
+## Rodar no computador
 
-**Pelo site:** suba esta pasta para um repositório no GitHub, entre em vercel.com → *Add New → Project*, importe o repositório e clique em *Deploy* (framework: “Other”, sem comando de build).
-
-**Pela linha de comando:**
+Os caminhos são relativos, então dá para abrir os arquivos direto, mas o ideal é um servidor local:
 
 ```bash
-npm i -g vercel
-cd tabela-decisao
-vercel --prod
+npx serve .
+# ou
+python3 -m http.server
 ```
+
+## Publicar
+
+No Vercel, sem configuração extra: framework “Other”, sem comando de build. Cada push na branch principal publica de novo.
 
 ## Prévia no LinkedIn
 
-O `og.png` (1200×627) é a imagem que aparece quando alguém compartilha o link. O LinkedIn exige endereço completo: depois do deploy, troque no `index.html`
+Cada página tem a sua imagem em `og/` com o endereço completo em `og:image`. Depois de publicar, confira em https://www.linkedin.com/post-inspector/ (ele também limpa o cache de prévias antigas).
 
-```html
-<meta property="og:image" content="/og.png">
-```
-
-pelo endereço real, por exemplo `https://seu-projeto.vercel.app/og.png`, e confira em https://www.linkedin.com/post-inspector/.
-
-## Personalizar
-
-- Rodapé com seu nome ou perfil: procure `<footer>` no `index.html`.
-- Cores: variáveis no início do `<style>` (`--lavanda`, `--rosa`, `--tinta`…).
-- Exemplos: objeto `EXEMPLOS` no `<script>`.
-
-## Fontes e licenças
+## Fontes
 
 - ISTQB CTFL Syllabus v4.0.1: https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf
 - BSTQB (CTFL em português): https://bstqb.org.br/b9/sobre-ctfl
 - Glossário ISTQB em português: https://istqb-glossary.page/pt/
-- Fontes tipográficas Atkinson Hyperlegible e Kalam, licença SIL Open Font License (ver `fonts/`).
+
+ISTQB® e CTFL são marcas do International Software Testing Qualifications Board. Este site não é oficial nem afiliado ao ISTQB.
