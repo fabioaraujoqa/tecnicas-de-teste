@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabela de Decisão — gerador de casos de teste (CTFL 4.2.3)</title>
+<meta name="description" content="Monte a tabela de decisão de qualquer regra de negócio e gere os casos de teste com cobertura. Gratuito, em português, baseado na seção 4.2.3 do syllabus ISTQB CTFL v4.0.1.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Tabela de Decisão — gerador de casos de teste">
+<meta property="og:description" content="Escreva as condições e as ações, diga o resultado de cada regra e exporte os casos de teste com cobertura. Baseado no CTFL 4.2.3.">
+<meta property="og:image" content="/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2324224A'/%3E%3Cpath d='M6 11h20M6 21h20M13 5v22' stroke='%23BDB2F7' stroke-width='2.5'/%3E%3Cpath d='M17 14l3 4 4-6' stroke='%23F07DB5' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Atkinson Hyperlegible";src:url("fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url("fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Kalam";src:url("fonts/kalam-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Kalam";src:url("fonts/kalam-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{
+  --papel:#FCFBFF;
+  --tinta:#24224A;
+  --tinta-2:#5B5885;
+  --lavanda:#BDB2F7;
+  --lavanda-clara:#EEEBFE;
+  --linha:#D9D5F2;
+  --rosa:#C8327C;
+  --rosa-clara:#FCE8F2;
+  --aviso:#8A5300;
+  --aviso-bg:#FFF4DE;
+  --ok:#1F7A55;
+  --raio:6px;
+  --fonte:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mao:"Kalam","Comic Neue","Segoe Print",cursive;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;font-family:var(--fonte);font-size:16px;line-height:1.5;color:var(--tinta);
+  background-color:var(--papel);
+  background-image:
+    linear-gradient(var(--lavanda-clara) 1px,transparent 1px),
+    linear-gradient(90deg,var(--lavanda-clara) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+a{color:var(--tinta)}
+a:hover{color:var(--rosa)}
+:focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+
+/* ---------- topo ---------- */
+.topo{padding:28px 0 18px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.topo h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.01em}
+.topo h1 .mao{font-family:var(--mao);font-weight:700;color:var(--rosa);font-size:.8em;display:block;letter-spacing:0;margin-bottom:2px}
+.topo p{margin:6px 0 0;color:var(--tinta-2);max-width:60ch}
+.acoes-topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.btn{
+  border:1.5px solid var(--tinta);background:#fff;border-radius:var(--raio);
+  padding:7px 14px;cursor:pointer;font-weight:700;font-size:15px;line-height:1.2;
+}
+.btn:hover{background:var(--lavanda-clara)}
+.btn.primario{background:var(--tinta);color:#fff}
+.btn.primario:hover{background:#3a3770}
+.btn.leve{border-color:var(--linha);font-weight:400}
+.btn.mini{padding:4px 9px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icone{border:none;background:none;cursor:pointer;width:32px;height:32px;border-radius:var(--raio);color:var(--tinta-2);font-size:16px;line-height:1}
+.icone:hover{background:var(--lavanda-clara);color:var(--tinta)}
+.icone:disabled{opacity:.3;cursor:default;background:none}
+
+select{max-width:100%;border:1.5px solid var(--linha);border-radius:var(--raio);background:#fff;padding:6px 8px}
+input[type=text],textarea{
+  width:100%;border:1.5px solid var(--linha);border-radius:var(--raio);background:#fff;padding:7px 10px;
+}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--tinta);outline:none;box-shadow:0 0 0 3px var(--lavanda-clara)}
+textarea{resize:vertical;min-height:84px}
+label.campo{display:block;font-weight:700;font-size:15px;margin-bottom:4px}
+.dica{font-size:14px;color:var(--tinta-2);margin:4px 0 0}
+
+/* ---------- blocos ---------- */
+.bloco{background:#fff;border:1.5px solid var(--linha);border-radius:10px;padding:20px;margin-bottom:20px}
+.bloco h2{margin:0 0 4px;font-size:21px;line-height:1.25}
+.bloco .sub{margin:0 0 16px;color:var(--tinta-2);font-size:15px;max-width:75ch}
+.ref{
+  display:inline-block;font-size:13px;font-weight:700;color:var(--tinta);background:var(--lavanda-clara);
+  border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:2px;white-space:nowrap;text-decoration:none
+}
+a.ref:hover{background:var(--lavanda);color:var(--tinta)}
+
+.grade-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grade-regra{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:16px}
+@media (max-width:860px){.grade-2,.grade-regra{grid-template-columns:1fr}}
+@media (max-width:560px){.acoes-topo{width:100%}.acoes-topo > *{flex:1 1 auto}.acoes-topo select{width:100%}.bloco{padding:16px}}
+
+/* listas de condições / ações */
+.lista{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:10px}
+.item{border:1.5px solid var(--linha);border-radius:8px;padding:10px;display:grid;grid-template-columns:28px 1fr auto;gap:8px 10px;align-items:start;background:var(--papel)}
+.item .num{font-family:var(--mao);font-weight:700;color:var(--rosa);font-size:20px;line-height:36px;text-align:center}
+.item .corpo{display:flex;flex-direction:column;gap:8px;min-width:0}
+.item .linha-tipo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.item .linha-tipo select{font-size:14px}
+.item .ord{display:flex;gap:2px}
+.vazio-lista{color:var(--tinta-2);font-size:15px;border:1.5px dashed var(--linha);border-radius:8px;padding:14px;margin:0 0 12px}
+
+.config{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:4px;padding-top:16px;border-top:1.5px dashed var(--linha)}
+.config label{font-size:15px;display:flex;gap:8px;align-items:center}
+
+/* ---------- tabela ---------- */
+.barra-tabela{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.abas{display:inline-flex;border:1.5px solid var(--tinta);border-radius:var(--raio);overflow:hidden}
+.abas button{border:none;background:#fff;padding:7px 14px;cursor:pointer;font-size:15px}
+.abas button + button{border-left:1.5px solid var(--tinta)}
+.abas button[aria-selected=true]{background:var(--tinta);color:#fff;font-weight:700}
+.numeros{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--tinta-2)}
+.numeros b{color:var(--tinta);font-size:17px}
+.numeros .lac b{color:var(--rosa)}
+
+.rolagem{overflow-x:auto;border:1.5px solid var(--tinta);border-radius:8px;background:#fff}
+table.dt{border-collapse:collapse;min-width:100%;font-size:15px}
+table.dt th,table.dt td{border:1px solid var(--tinta);padding:0;text-align:center;vertical-align:middle}
+table.dt tr:first-child > *{border-top:none}
+table.dt tr > *:first-child{border-left:none}
+table.dt tr > *:last-child{border-right:none}
+table.dt tbody tr:last-child > *{border-bottom:none}
+table.dt thead th{background:#fff;padding:8px 6px;font-weight:400;min-width:76px;white-space:nowrap}
+table.dt .canto{position:sticky;left:0;z-index:2;background:#fff}
+.dt .banda{background:var(--lavanda);font-weight:700;padding:8px 10px;width:110px;min-width:110px;position:sticky;left:0;z-index:1}
+.dt .banda small{display:block;font-weight:400}
+.dt .rotulo{background:var(--lavanda);font-weight:400;padding:8px 10px;text-align:left;min-width:170px;max-width:240px;position:sticky;left:110px;z-index:1;white-space:normal}
+.dt .rid{font-family:var(--mao);font-weight:700;color:var(--rosa);font-size:18px;display:block;line-height:1.2}
+.dt .agrupa{display:block;font-size:12px;color:var(--tinta-2);white-space:normal;max-width:120px;margin:0 auto}
+.dt td.cond{font-family:var(--mao);font-size:19px;color:#4A3FB8;padding:6px 8px;height:44px}
+.dt td.cond.ext{font-family:var(--fonte);font-size:14px;color:var(--tinta)}
+.dt td.cond.irr{color:var(--tinta-2)}
+.dt .sep > *{border-top:3px solid var(--tinta)}
+.cel-acao{
+  width:100%;min-height:44px;border:none;background:none;cursor:pointer;
+  font-family:var(--mao);font-size:20px;font-weight:700;color:var(--rosa);padding:4px 6px;
+}
+.cel-acao:hover{background:var(--rosa-clara)}
+.cel-acao.indef{color:var(--rosa);font-weight:400;background:repeating-linear-gradient(135deg,#fff 0 6px,var(--rosa-clara) 6px 8px)}
+.cel-acao.nao{color:var(--tinta-2);font-weight:400}
+.cel-acao[disabled]{cursor:default}
+.cel-acao[disabled]:hover{background:none}
+.dt .col-na{background:repeating-linear-gradient(45deg,#fff 0 7px,#ECEAF3 7px 9px)}
+.dt .col-na.cond,.dt .col-na .cel-acao{color:#9C99B5}
+.btn-na{
+  margin-top:4px;border:1.5px solid var(--linha);background:#fff;border-radius:4px;font-size:12px;padding:1px 6px;cursor:pointer;color:var(--tinta-2)
+}
+.btn-na[aria-pressed=true]{background:var(--tinta);border-color:var(--tinta);color:#fff;font-weight:700}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--tinta-2);margin-top:10px}
+.legenda span b{font-family:var(--mao);color:var(--rosa);font-size:17px}
+
+.vazio{border:1.5px dashed var(--lavanda);border-radius:8px;padding:28px;text-align:center;background:var(--papel)}
+.vazio p{margin:0 auto 14px;max-width:52ch}
+.vazio .botoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+/* diagnóstico */
+.avisos{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.avisos li{border-left:4px solid var(--aviso);background:var(--aviso-bg);padding:8px 12px;border-radius:0 6px 6px 0;font-size:15px}
+.avisos li.lacuna{border-color:var(--rosa);background:var(--rosa-clara)}
+.avisos li.info{border-color:var(--lavanda);background:var(--lavanda-clara)}
+
+/* casos de teste */
+.cobertura{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;margin-bottom:16px}
+.cobertura .pct{font-family:var(--mao);font-weight:700;font-size:40px;line-height:1;color:var(--rosa);grid-row:span 2}
+.barra{height:12px;border:1.5px solid var(--tinta);border-radius:99px;overflow:hidden;background:#fff}
+.barra i{display:block;height:100%;background:var(--tinta);transition:width .25s}
+.cobertura p{margin:0;font-size:15px;color:var(--tinta-2)}
+table.ct{border-collapse:collapse;width:100%;font-size:15px}
+table.ct th,table.ct td{border-bottom:1px solid var(--linha);padding:9px 8px;text-align:left;vertical-align:top}
+table.ct thead th{border-bottom:2px solid var(--tinta);font-size:14px}
+table.ct td.id{font-weight:700;white-space:nowrap}
+table.ct ul{margin:0;padding-left:18px}
+table.ct .irr{color:var(--tinta-2);font-style:italic}
+table.ct tr.feito td{background:#F3FBF7}
+table.ct input[type=checkbox]{width:20px;height:20px;accent-color:var(--tinta);cursor:pointer}
+.exportar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1.5px dashed var(--linha);align-items:center}
+.exportar span{font-size:15px;color:var(--tinta-2);margin-right:4px}
+
+/* ctfl */
+.ctfl{columns:2 340px;column-gap:32px}
+.ctfl section{break-inside:avoid;margin-bottom:14px}
+.ctfl h3{font-size:16px;margin:0 0 2px}
+.ctfl p{margin:0;font-size:15px;color:var(--tinta-2)}
+.ctfl p em{color:var(--tinta);font-style:normal;font-weight:700}
+.fontes{font-size:14px;color:var(--tinta-2);margin:12px 0 0;padding-top:12px;border-top:1.5px dashed var(--linha)}
+
+footer{padding:8px 0 40px;font-size:14px;color:var(--tinta-2);max-width:90ch}
+
+/* passos do topo */
+.passos{list-style:none;counter-reset:p;display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 0;padding:0;font-size:15px}
+.passos li{counter-increment:p;display:flex;align-items:center;gap:7px}
+.passos li::before{content:counter(p);font-family:var(--mao);font-weight:700;color:#fff;background:var(--rosa);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1}
+
+.cab-bloco{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-start}
+.cab-bloco .abas{flex:none;margin-bottom:12px}
+.leve{font-weight:400;color:var(--tinta-2)}
+.linha-botoes{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}
+code{font-size:13.5px;background:var(--lavanda-clara);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+
+/* preenchimento guiado */
+.guia{border:2px solid var(--tinta);border-radius:10px;background:var(--papel);padding:18px 20px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px 28px}
+@media (max-width:760px){.guia{grid-template-columns:1fr}}
+.guia h3{margin:0 0 8px;font-size:18px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.guia h3 .rid{font-family:var(--mao);color:var(--rosa);font-size:28px;line-height:1}
+.guia .prog{font-size:14px;font-weight:400;color:var(--tinta-2)}
+.guia .quando{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.guia .quando li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--linha);padding:4px 0}
+.guia .quando b{font-family:var(--mao);color:#4A3FB8;font-size:19px;line-height:1.1;text-align:right}
+.guia .rotulo-g{font-size:14px;font-weight:700;color:var(--tinta-2);margin:0 0 6px}
+.guia .acao-g{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:6px 0;border-bottom:1px dashed var(--linha)}
+.seg{display:inline-flex;border:1.5px solid var(--tinta);border-radius:var(--raio);overflow:hidden;flex:none}
+.seg button{border:none;background:#fff;padding:6px 12px;cursor:pointer;font-size:14px;min-height:36px}
+.seg button + button{border-left:1.5px solid var(--tinta)}
+.seg button[aria-pressed=true].sim{background:var(--rosa);color:#fff;font-weight:700}
+.seg button[aria-pressed=true].nao{background:var(--tinta);color:#fff;font-weight:700}
+.guia .na-g{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;cursor:pointer}
+.guia .na-g input{width:18px;height:18px;accent-color:var(--tinta)}
+.guia .nav-g{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1.5px dashed var(--linha);padding-top:14px}
+.guia .nav-g .fim{margin-left:auto}
+.guia .feito-g{grid-column:1/-1;margin:0;color:var(--ok);font-weight:700}
+.dt .atual{box-shadow:inset 0 0 0 3px var(--rosa)}
+.dt th.atual{background:var(--rosa-clara)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:9px 16px;border-radius:8px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  body{background:#fff}
+  .acoes-topo,.editor,.abas,.exportar,.btn-na,.no-print,.toast{display:none!important}
+  .bloco{border:none;padding:0;margin-bottom:16px}
+  .rolagem{overflow:visible;border:none}
+  .dt .banda,.dt .rotulo,.dt .canto{position:static}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="topo">
+  <div>
+    <h1><span class="mao">técnica de teste caixa-preta</span>Tabela de decisão</h1>
+    <p>Monte a tabela de decisão de qualquer regra de negócio e gere os casos de teste com cobertura. Segue a seção 4.2.3 do syllabus ISTQB CTFL v4.0.1.</p>
+    <ol class="passos">
+      <li>Escreva as condições</li>
+      <li>Escreva as ações</li>
+      <li>Diga o resultado de cada regra</li>
+      <li>Exporte os casos de teste</li>
+    </ol>
+  </div>
+  <div class="acoes-topo">
+    <label class="sr" for="sel-exemplo">Ver um exemplo</label>
+    <select id="sel-exemplo">
+      <option value="">Ver um exemplo…</option>
+      <option value="login">Login com bloqueio de conta</option>
+      <option value="frete">Frete grátis e cupom de desconto</option>
+      <option value="credito">Aprovação de crédito (entrada estendida)</option>
+    </select>
+    <button class="btn leve" id="btn-abrir" type="button">Abrir projeto</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    <button class="btn leve" id="btn-salvar" type="button">Salvar projeto</button>
+    <button class="btn leve" id="btn-nova" type="button">Nova tabela</button>
+  </div>
+</header>
+
+<main>
+  <!-- 1. regra de negócio -->
+  <section class="bloco editor" aria-labelledby="t-regra">
+    <h2 id="t-regra">Regra de negócio</h2>
+    <p class="sub">De onde vêm as condições e as ações: história de usuário, critérios de aceite ou especificação.</p>
+    <div class="grade-regra">
+      <div>
+        <label class="campo" for="titulo">Título <span class="leve">(opcional)</span></label>
+        <input type="text" id="titulo" placeholder="Ex.: Login com bloqueio de conta">
+      </div>
+      <div>
+        <label class="campo" for="historia">História de usuário ou critérios de aceite <span class="leve">(opcional)</span></label>
+        <textarea id="historia" placeholder="Como …, quero …, para …&#10;Critérios de aceite:&#10;1- …"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. condições e ações -->
+  <section class="bloco editor" aria-labelledby="t-cond">
+    <div class="cab-bloco">
+      <div>
+        <h2 id="t-cond">Condições e ações <a class="ref" href="#ctfl-estrutura">CTFL 4.2.3</a></h2>
+        <p class="sub">As condições (causas, entradas) e as ações (efeitos, saídas) viram as linhas da tabela. Cada combinação de condições vira uma coluna, chamada de regra de decisão.</p>
+      </div>
+      <div class="abas" role="tablist" aria-label="Forma de editar">
+        <button role="tab" type="button" data-modo="lista">Escrever em lista</button>
+        <button role="tab" type="button" data-modo="itens">Editar uma a uma</button>
+      </div>
+    </div>
+
+    <div id="modo-lista">
+      <div class="grade-2">
+        <div>
+          <label class="campo" for="txt-cond">Condições <span class="leve">(uma por linha)</span></label>
+          <textarea id="txt-cond" rows="6" placeholder="Usuário cadastrado?&#10;Senha correta?&#10;Conta bloqueada?"></textarea>
+          <p class="dica">Escreva como pergunta de sim ou não. Para uma condição com vários valores (entrada estendida), use dois-pontos e separe os valores com ponto e vírgula:<br><code>Faixa de renda: até R$ 2.000; R$ 2.001 a R$ 5.000; acima de R$ 5.000</code></p>
+        </div>
+        <div>
+          <label class="campo" for="txt-acao">Ações <span class="leve">(uma por linha)</span></label>
+          <textarea id="txt-acao" rows="6" placeholder="Acessar o sistema&#10;Mostrar mensagem de erro&#10;Mostrar aviso de conta bloqueada"></textarea>
+          <p class="dica">O que o sistema faz como resultado. Depois você diz, regra por regra, quais ações acontecem.</p>
+        </div>
+      </div>
+      <div class="linha-botoes">
+        <button class="btn primario" type="button" id="btn-montar">Montar tabela</button>
+        <span class="dica" id="dica-montar" style="margin:0"></span>
+      </div>
+    </div>
+
+    <div class="grade-2" id="modo-itens">
+      <div>
+        <h3 style="margin:0 0 10px;font-size:17px">Condições <span style="font-weight:400;color:var(--tinta-2)">(entradas)</span></h3>
+        <ul class="lista" id="lista-cond"></ul>
+        <button class="btn" type="button" id="add-cond">Adicionar condição</button>
+        <p class="dica">Booleana: só verdadeiro ou falso (entrada limitada). Valores: faixas ou partições de equivalência, como “menor de 18; 18 a 65; maior de 65” (entrada estendida).</p>
+      </div>
+      <div>
+        <h3 style="margin:0 0 10px;font-size:17px">Ações <span style="font-weight:400;color:var(--tinta-2)">(resultados, saídas)</span></h3>
+        <ul class="lista" id="lista-acao"></ul>
+        <button class="btn" type="button" id="add-acao">Adicionar ação</button>
+        <p class="dica">Escreva o que o sistema faz, como “Acessar o sistema” ou “Aplicar desconto”. Na tabela, você marca se a ação ocorre em cada regra.</p>
+      </div>
+    </div>
+    <div class="config">
+      <label>Notação
+        <select id="notacao">
+          <option value="TF">T / F, ação X (CTFL)</option>
+          <option value="VF">V / F</option>
+          <option value="SN">Sim / Não</option>
+          <option value="B10">1 / 0</option>
+        </select>
+      </label>
+      <label>Nome das colunas
+        <select id="rotulo">
+          <option value="Regra">Regra (R1, R2…)</option>
+          <option value="Cenário">Cenário (C1, C2…)</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <!-- 3. tabela -->
+  <section class="bloco" aria-labelledby="t-tab">
+    <h2 id="t-tab">Tabela de decisão <a class="ref" href="#ctfl-tipos">CTFL 4.2.3</a></h2>
+    <p class="sub no-print">Use <b>Preencher regra a regra</b> para responder uma combinação de cada vez, ou clique direto nas células de ação: <b>ocorre</b>, <b>não ocorre</b> ou <b>a definir</b>. Use <b>N/A</b> no topo da coluna para marcar uma combinação impossível.</p>
+    <div class="barra-tabela">
+      <div class="linha-botoes" style="margin:0">
+        <div class="abas" role="tablist" aria-label="Versão da tabela">
+          <button role="tab" type="button" data-vista="completa">Completa</button>
+          <button role="tab" type="button" data-vista="simplificada">Sem inviáveis</button>
+          <button role="tab" type="button" data-vista="minimizada">Minimizada</button>
+        </div>
+        <button class="btn primario no-print" type="button" id="btn-guia">Preencher regra a regra</button>
+      </div>
+      <div class="numeros" id="numeros" aria-live="polite"></div>
+    </div>
+    <div id="guia" class="no-print"></div>
+    <div id="area-tabela"></div>
+    <ul class="avisos" id="avisos"></ul>
+  </section>
+
+  <!-- 4. casos de teste -->
+  <section class="bloco" aria-labelledby="t-ct">
+    <h2 id="t-ct">Casos de teste <a class="ref" href="#ctfl-cobertura">CTFL 4.2.3</a></h2>
+    <p class="sub">Um caso de teste por coluna viável da tabela exibida acima. Marque os executados para acompanhar a cobertura.</p>
+    <div id="area-testes"></div>
+    <div class="exportar">
+      <span>Exportar:</span>
+      <button class="btn mini" type="button" data-exp="md">Markdown</button>
+      <button class="btn mini" type="button" data-exp="csv">CSV (Excel)</button>
+      <button class="btn mini" type="button" data-exp="feature">Gherkin (.feature)</button>
+      <button class="btn mini" type="button" data-exp="copiar">Copiar casos de teste</button>
+      <button class="btn mini" type="button" data-exp="imprimir">Imprimir / PDF</button>
+    </div>
+  </section>
+
+  <!-- 5. referência CTFL -->
+  <section class="bloco" aria-labelledby="t-ref" id="ctfl">
+    <h2 id="t-ref">O que o CTFL diz sobre a técnica</h2>
+    <p class="sub">Resumo da seção 4.2.3 (Teste de tabela de decisão) do syllabus ISTQB Certified Tester Foundation Level v4.0.1, de 2024. No syllabus anterior, de 2018 (v3.1), o tema está na mesma seção 4.2.3.</p>
+    <div class="ctfl">
+      <section>
+        <h3>Objetivo de aprendizagem FL-4.2.3 (K3)</h3>
+        <p>Usar o teste de tabela de decisão para derivar casos de teste. K3 significa aplicar a técnica, não só reconhecê-la.</p>
+      </section>
+      <section>
+        <h3>Quando usar</h3>
+        <p>Para testar requisitos em que combinações diferentes de condições levam a resultados diferentes, como as regras de negócio. Também é chamada de técnica combinatória ou tabela de causa e efeito.</p>
+      </section>
+      <section id="ctfl-estrutura">
+        <h3>Estrutura</h3>
+        <p>Condições e ações formam as <em>linhas</em>. Cada <em>coluna</em> é uma regra de decisão: uma combinação única de condições com as ações associadas.</p>
+      </section>
+      <section>
+        <h3>Entrada limitada e estendida</h3>
+        <p>Na tabela de <em>entrada limitada</em>, condições e ações são booleanas. Na de <em>entrada estendida</em>, podem ser faixas de valores, partições de equivalência ou valores discretos. Aqui isso é o tipo “Valores” da condição.</p>
+      </section>
+      <section>
+        <h3>Notação</h3>
+        <p>Condição: <em>T</em> satisfeita, <em>F</em> não satisfeita, <em>–</em> irrelevante para o resultado, <em>N/A</em> combinação inviável. Ação: <em>X</em> ocorre, em branco não ocorre. O syllabus admite outras notações, como V/F, Sim/Não ou 1/0, todas disponíveis aqui.</p>
+      </section>
+      <section id="ctfl-tipos">
+        <h3>Completa, simplificada e minimizada</h3>
+        <p>A tabela <em>completa</em> tem uma coluna para cada combinação. Pode ser <em>simplificada</em> removendo as colunas inviáveis e <em>minimizada</em> juntando colunas em que alguma condição não afeta o resultado (vira “–”). Algoritmos de minimização estão fora do escopo do syllabus; esta ferramenta junta colunas com o mesmo resultado que cobrem todos os valores de uma condição.</p>
+      </section>
+      <section id="ctfl-cobertura">
+        <h3>Cobertura</h3>
+        <p>Os itens de cobertura são as <em>colunas viáveis</em>. Cobertura = colunas exercitadas ÷ total de colunas viáveis, em porcentagem. 100% exige um teste para cada uma.</p>
+      </section>
+      <section>
+        <h3>Pontos fortes</h3>
+        <p>Identifica sistematicamente combinações que seriam esquecidas e ajuda a achar lacunas e contradições nos requisitos. Uma regra sem resultado definido é uma pergunta para o PO.</p>
+      </section>
+      <section>
+        <h3>Limitação</h3>
+        <p>O número de regras cresce exponencialmente com o número de condições (2ⁿ para n condições booleanas). Para reduzir o que precisa ser exercitado, use a tabela minimizada ou uma abordagem baseada em risco.</p>
+      </section>
+    </div>
+    <p class="fontes">Fontes:
+      <a href="https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf" target="_blank" rel="noopener">ISTQB CTFL Syllabus v4.0.1 (PDF)</a>,
+      <a href="https://bstqb.org.br/b9/sobre-ctfl" target="_blank" rel="noopener">BSTQB — CTFL em português</a>,
+      <a href="https://istqb-glossary.page/pt/" target="_blank" rel="noopener">Glossário ISTQB em português</a>.
+    </p>
+  </section>
+</main>
+
+<footer>Ferramenta gratuita para estudar e aplicar a técnica de tabela de decisão. Os dados ficam salvos só neste navegador; use “Salvar projeto” para guardar um arquivo. ISTQB® e CTFL são marcas do International Software Testing Qualifications Board; esta ferramenta não é oficial nem afiliada ao ISTQB.</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= constantes ================= */
+const CHAVE_STORAGE = "tabela-decisao-ctfl:v1";
+const LIMITE_COMBINACOES = 1024;   // acima disso não gera
+const AVISO_COMBINACOES = 32;      // acima disso avisa sobre crescimento exponencial
+
+const NOTACOES = {
+  TF:  { v:"T",   f:"F",   av:"X",   af:"" },
+  VF:  { v:"V",   f:"F",   av:"V",   af:"F" },
+  SN:  { v:"Sim", f:"Não", av:"Sim", af:"Não" },
+  B10: { v:"1",   f:"0",   av:"1",   af:"0" }
+};
+
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const $ = s => document.querySelector(s);
+
+/* ================= exemplos ================= */
+function chaveExemplo(pares){ // pares: [[idCond, valor], ...]
+  return pares.map(([id, v]) => id + "=" + encodeURIComponent(v)).sort().join("&");
+}
+// monta o mapa de regras de um exemplo: [[valores por condição], {ações}, inviável?]
+function regrasExemplo(ids, linhas){
+  const r = {};
+  linhas.forEach(([vals, acoes, inv]) => {
+    r[chaveExemplo(vals.map((v, i) => [ids[i], v]))] = inv ? { acoes:{}, inviavel:true } : { acoes };
+  });
+  return r;
+}
+const EXEMPLOS = {
+  login: () => ({
+    titulo: "Login com bloqueio de conta",
+    historia: "Como usuário,\nquero entrar no sistema com meu e-mail e senha,\npara acessar minha conta com segurança.\n\nCritérios de aceite:\n1- Usuário cadastrado com senha correta acessa o sistema.\n2- Usuário não cadastrado ou senha incorreta vê uma mensagem de erro genérica.\n3- Conta bloqueada vê o aviso de bloqueio, mesmo com a senha correta.",
+    notacao: "TF", rotulo: "Regra", vista: "completa",
+    condicoes: [
+      { id:"c1", nome:"Usuário cadastrado?", tipo:"bool", valores:[] },
+      { id:"c2", nome:"Senha correta?", tipo:"bool", valores:[] },
+      { id:"c3", nome:"Conta bloqueada?", tipo:"bool", valores:[] }
+    ],
+    acoes: [
+      { id:"a1", nome:"Acessar o sistema" },
+      { id:"a2", nome:"Mostrar mensagem de erro" },
+      { id:"a3", nome:"Mostrar aviso de conta bloqueada" }
+    ],
+    regras: regrasExemplo(["c1","c2","c3"], [
+      [["T","T","T"], { a1:false, a2:false, a3:true }],
+      [["T","T","F"], { a1:true,  a2:false, a3:false }],
+      [["T","F","T"], { a1:false, a2:false, a3:true }],
+      [["T","F","F"], { a1:false, a2:true,  a3:false }],
+      [["F","T","T"], null, true],   // sem cadastro não existe senha correta nem bloqueio
+      [["F","T","F"], null, true],
+      [["F","F","T"], null, true],
+      [["F","F","F"], { a1:false, a2:true,  a3:false }]
+    ]),
+    executados: {}
+  }),
+  frete: () => ({
+    titulo: "Frete grátis e cupom de desconto",
+    historia: "Como cliente da loja,\nquero saber quando tenho frete grátis e desconto,\npara pagar menos nas minhas compras.\n\nCritérios de aceite:\n1- Clientes VIP têm frete grátis em qualquer pedido.\n2- Pedidos acima de R$ 200 têm frete grátis.\n3- Cupom válido dá 10% de desconto, para qualquer cliente.",
+    notacao: "SN", rotulo: "Cenário", vista: "completa",
+    condicoes: [
+      { id:"c1", nome:"Cliente VIP?", tipo:"bool", valores:[] },
+      { id:"c2", nome:"Pedido acima de R$ 200?", tipo:"bool", valores:[] },
+      { id:"c3", nome:"Cupom válido?", tipo:"bool", valores:[] }
+    ],
+    acoes: [
+      { id:"a1", nome:"Frete grátis" },
+      { id:"a2", nome:"Aplicar 10% de desconto" }
+    ],
+    regras: regrasExemplo(["c1","c2","c3"], [
+      [["T","T","T"], { a1:true,  a2:true }],
+      [["T","T","F"], { a1:true,  a2:false }],
+      [["T","F","T"], { a1:true,  a2:true }],
+      [["T","F","F"], { a1:true,  a2:false }],
+      [["F","T","T"], { a1:true,  a2:true }],
+      [["F","T","F"], { a1:true,  a2:false }],
+      [["F","F","T"], { a1:false, a2:true }],
+      [["F","F","F"], { a1:false, a2:false }]
+    ]),
+    executados: {}
+  }),
+  credito: () => {
+    const R1 = "até R$ 2.000", R2 = "R$ 2.001 a R$ 5.000", R3 = "acima de R$ 5.000";
+    return {
+      titulo: "Aprovação de crédito",
+      historia: "Como analista de crédito,\nquero que o sistema decida automaticamente os pedidos de empréstimo,\npara agilizar o atendimento.\n\nCritérios de aceite:\n1- Cliente com nome negativado tem o pedido recusado.\n2- Renda até R$ 2.000 tem o pedido recusado.\n3- Renda de R$ 2.001 a R$ 5.000 é aprovada com fiador.\n4- Renda acima de R$ 5.000 é aprovada sem fiador.",
+      notacao: "TF", rotulo: "Regra", vista: "completa",
+      condicoes: [
+        { id:"c1", nome:"Faixa de renda", tipo:"ext", valores:[R1, R2, R3] },
+        { id:"c2", nome:"Nome negativado?", tipo:"bool", valores:[] }
+      ],
+      acoes: [
+        { id:"a1", nome:"Aprovar empréstimo" },
+        { id:"a2", nome:"Exigir fiador" },
+        { id:"a3", nome:"Recusar pedido" }
+      ],
+      regras: regrasExemplo(["c1","c2"], [
+        [[R1,"T"], { a1:false, a2:false, a3:true }],
+        [[R1,"F"], { a1:false, a2:false, a3:true }],
+        [[R2,"T"], { a1:false, a2:false, a3:true }],
+        [[R2,"F"], { a1:true,  a2:true,  a3:false }],
+        [[R3,"T"], { a1:false, a2:false, a3:true }],
+        [[R3,"F"], { a1:true,  a2:false, a3:false }]
+      ]),
+      executados: {}
+    };
+  }
+};
+
+function estadoVazio(){
+  return { titulo:"", historia:"", notacao:"TF", rotulo:"Regra", vista:"completa",
+           condicoes:[], acoes:[], regras:{}, executados:{} };
+}
+
+/* ================= estado e persistência ================= */
+let S = carregar() || estadoVazio();
+// estado só da tela (não vai para o arquivo)
+const UI = { modo: "lista", guia: false, passo: 0, chaveAtual: null };
+
+function carregar(){
+  try{
+    const raw = localStorage.getItem(CHAVE_STORAGE);
+    if(!raw) return null;
+    return normalizar(JSON.parse(raw));
+  }catch(e){ return null; }
+}
+let timerSalvar = null;
+function salvarLocal(){
+  clearTimeout(timerSalvar);
+  timerSalvar = setTimeout(() => {
+    try{ localStorage.setItem(CHAVE_STORAGE, JSON.stringify(S)); }catch(e){}
+  }, 250);
+}
+function normalizar(o){
+  if(!o || typeof o !== "object" || !Array.isArray(o.condicoes) || !Array.isArray(o.acoes)) return null;
+  const e = estadoVazio();
+  e.titulo = String(o.titulo || "");
+  e.historia = String(o.historia || "");
+  e.notacao = NOTACOES[o.notacao] ? o.notacao : "TF";
+  e.rotulo = o.rotulo === "Cenário" ? "Cenário" : "Regra";
+  e.vista = ["completa","simplificada","minimizada"].includes(o.vista) ? o.vista : "completa";
+  e.condicoes = o.condicoes.map(c => ({
+    id: String(c.id || uid()), nome: String(c.nome || ""),
+    tipo: c.tipo === "ext" ? "ext" : "bool",
+    valores: Array.isArray(c.valores) ? c.valores.map(String) : []
+  }));
+  e.acoes = o.acoes.map(a => ({ id: String(a.id || uid()), nome: String(a.nome || "") }));
+  e.regras = (o.regras && typeof o.regras === "object") ? o.regras : {};
+  e.executados = (o.executados && typeof o.executados === "object") ? o.executados : {};
+  return e;
+}
+
+/* ================= modelo ================= */
+function valoresDe(c){
+  if(c.tipo === "bool") return ["T","F"];
+  return c.valores;
+}
+function valoresValidos(c){
+  const vs = valoresDe(c);
+  return vs.length >= 2 && vs.every(v => v.trim() !== "") && new Set(vs.map(v => v.trim().toLowerCase())).size === vs.length;
+}
+function chaveDe(idx){ // idx: array de índices (um por condição)
+  return S.condicoes.map((c, i) => c.id + "=" + encodeURIComponent(valoresDe(c)[idx[i]])).sort().join("&");
+}
+function totalCombinacoes(){
+  return S.condicoes.reduce((t, c) => t * Math.max(valoresDe(c).length, 1), S.condicoes.length ? 1 : 0);
+}
+function problemasEstrutura(){
+  const p = [];
+  S.condicoes.forEach((c, i) => {
+    const nome = c.nome.trim() || ("condição " + (i + 1));
+    if(!c.nome.trim()) p.push("Dê um nome à condição " + (i + 1) + ".");
+    if(c.tipo === "ext"){
+      if(c.valores.length < 2) p.push("“" + nome + "” precisa de pelo menos 2 valores, separados por ponto e vírgula.");
+      else if(!valoresValidos(c)) p.push("“" + nome + "” tem valores vazios ou repetidos.");
+    }
+  });
+  S.acoes.forEach((a, i) => { if(!a.nome.trim()) p.push("Dê um nome à ação " + (i + 1) + "."); });
+  return p;
+}
+function regra(chave){
+  return S.regras[chave] || { acoes:{}, inviavel:false };
+}
+function valorAcao(chave, idAcao){
+  const r = S.regras[chave];
+  if(!r || !r.acoes || !(idAcao in r.acoes)) return null;
+  return r.acoes[idAcao];
+}
+
+/* gera todas as colunas da tabela completa (1ª condição varia mais devagar) */
+function colunasCompletas(){
+  const n = S.condicoes.length;
+  if(!n) return [];
+  const tamanhos = S.condicoes.map(c => valoresDe(c).length);
+  const total = tamanhos.reduce((a, b) => a * b, 1);
+  const cols = [];
+  for(let k = 0; k < total; k++){
+    const idx = new Array(n);
+    let resto = k;
+    for(let i = n - 1; i >= 0; i--){ idx[i] = resto % tamanhos[i]; resto = Math.floor(resto / tamanhos[i]); }
+    const chave = chaveDe(idx);
+    const r = regra(chave);
+    cols.push({
+      id: k + 1, rotulo: prefixo() + (k + 1), chave, vals: idx,
+      inviavel: !!r.inviavel,
+      acoes: S.acoes.map(a => valorAcao(chave, a.id))
+    });
+  }
+  return cols;
+}
+function prefixo(){ return S.rotulo === "Cenário" ? "C" : "R"; }
+
+/* minimização: junta colunas com o mesmo resultado que cobrem todos os valores
+   de uma condição (combinações inviáveis podem completar o grupo) */
+function minimizar(completas){
+  const viaveis = completas.filter(c => !c.inviavel);
+  const inviaveis = new Set(completas.filter(c => c.inviavel).map(c => c.chave));
+  const tamanhos = S.condicoes.map(c => valoresDe(c).length);
+  const n = tamanhos.length;
+
+  function todasInviaveis(vals){
+    // expande "-" e verifica se toda combinação resultante é inviável
+    const pos = [];
+    vals.forEach((v, i) => { if(v === "-") pos.push(i); });
+    let total = pos.reduce((t, i) => t * tamanhos[i], 1);
+    const base = vals.slice();
+    for(let k = 0; k < total; k++){
+      let resto = k;
+      for(let j = pos.length - 1; j >= 0; j--){ const i = pos[j]; base[i] = resto % tamanhos[i]; resto = Math.floor(resto / tamanhos[i]); }
+      if(!inviaveis.has(chaveDe(base))) return false;
+    }
+    return true;
+  }
+
+  let cubos = viaveis.map(c => ({
+    vals: c.vals.slice(),
+    sig: c.acoes.map(v => v ? 1 : 0).join(""),
+    acoes: c.acoes.slice(),
+    origem: [c.id]
+  }));
+
+  let mudou = true, guarda = 0;
+  while(mudou && guarda++ < 200){
+    mudou = false;
+    for(let i = 0; i < n; i++){
+      const grupos = new Map();
+      cubos.forEach(cb => {
+        if(cb.vals[i] === "-") return;
+        const g = cb.vals.map((v, j) => j === i ? "*" : v).join(",") + "#" + cb.sig;
+        if(!grupos.has(g)) grupos.set(g, []);
+        grupos.get(g).push(cb);
+      });
+      const remover = new Set(), novos = [];
+      grupos.forEach(lista => {
+        if(lista.length < 2) return;
+        const presentes = new Set(lista.map(cb => cb.vals[i]));
+        for(let v = 0; v < tamanhos[i]; v++){
+          if(presentes.has(v)) continue;
+          const teste = lista[0].vals.slice(); teste[i] = v;
+          if(!todasInviaveis(teste)) return;
+        }
+        lista.forEach(cb => remover.add(cb));
+        const vals = lista[0].vals.slice(); vals[i] = "-";
+        novos.push({ vals, sig: lista[0].sig, acoes: lista[0].acoes, origem: lista.flatMap(cb => cb.origem).sort((a, b) => a - b) });
+      });
+      if(remover.size){
+        cubos = cubos.filter(cb => !remover.has(cb)).concat(novos);
+        mudou = true;
+      }
+    }
+  }
+  cubos.sort((a, b) => a.origem[0] - b.origem[0]);
+  return cubos.map((cb, k) => ({
+    id: k + 1,
+    rotulo: "M" + (k + 1),
+    chave: "M:" + cb.vals.map((v, i) => S.condicoes[i].id + "=" + (v === "-" ? "-" : encodeURIComponent(valoresDe(S.condicoes[i])[v]))).sort().join("&") + "#" + cb.sig,
+    vals: cb.vals, inviavel: false, acoes: cb.acoes, origem: cb.origem
+  }));
+}
+
+/* calcula tudo que a tela precisa */
+function calcular(){
+  const estrutura = problemasEstrutura();
+  const total = totalCombinacoes();
+  const r = { estrutura, total, completas:[], viaveis:[], lacunas:[], minimizadas:null, erroMin:"" };
+  if(!S.condicoes.length || estrutura.length || total > LIMITE_COMBINACOES) return r;
+  r.completas = colunasCompletas();
+  r.viaveis = r.completas.filter(c => !c.inviavel);
+  r.viaveis.forEach(c => {
+    const faltam = S.acoes.filter((a, j) => c.acoes[j] === null).map(a => a.nome);
+    if(faltam.length) r.lacunas.push({ col:c, faltam });
+  });
+  if(!S.acoes.length) r.erroMin = "Adicione pelo menos uma ação para minimizar a tabela.";
+  else if(r.lacunas.length) r.erroMin = "Para minimizar, defina o resultado de todas as ações nas regras viáveis. Faltam " + r.lacunas.length + " " + (r.lacunas.length === 1 ? "coluna" : "colunas") + ".";
+  else if(!r.viaveis.length) r.erroMin = "Todas as combinações estão marcadas como inviáveis.";
+  else r.minimizadas = minimizar(r.completas);
+  return r;
+}
+
+/* ================= textos de exibição ================= */
+function txtCond(c, v){
+  if(v === "-") return "–";
+  if(c.tipo === "ext") return c.valores[v];
+  const N = NOTACOES[S.notacao];
+  return v === 0 ? N.v : N.f;
+}
+function txtCondLongo(c, v){ // para casos de teste e Gherkin
+  if(v === "-") return null;
+  if(c.tipo === "ext") return c.valores[v];
+  return v === 0 ? "Sim" : "Não";
+}
+function txtAcao(v){
+  const N = NOTACOES[S.notacao];
+  if(v === null) return "?";
+  return v ? N.av : N.af;
+}
+function txtAcaoLongo(v){ return v === null ? "a definir" : (v ? "Sim, ocorre" : "Não ocorre"); }
+
+/* ================= render: editor ================= */
+function renderEditor(){
+  $("#titulo").value = S.titulo;
+  $("#historia").value = S.historia;
+  $("#notacao").value = S.notacao;
+  $("#rotulo").value = S.rotulo;
+  $("#txt-cond").value = listaCondicoes();
+  $("#txt-acao").value = listaAcoes();
+  atualizarDicaMontar();
+  renderModo();
+
+  const lc = $("#lista-cond");
+  lc.innerHTML = S.condicoes.length ? S.condicoes.map((c, i) => `
+    <li class="item" data-tipo="cond" data-id="${esc(c.id)}">
+      <span class="num" aria-hidden="true">${i + 1}</span>
+      <div class="corpo">
+        <label class="sr" for="cn-${esc(c.id)}">Nome da condição ${i + 1}</label>
+        <input type="text" id="cn-${esc(c.id)}" data-campo="nome" value="${esc(c.nome)}" placeholder="Ex.: Usuário cadastrado?">
+        <div class="linha-tipo">
+          <label class="sr" for="ct-${esc(c.id)}">Tipo da condição ${i + 1}</label>
+          <select id="ct-${esc(c.id)}" data-campo="tipo">
+            <option value="bool"${c.tipo === "bool" ? " selected" : ""}>Booleana (entrada limitada)</option>
+            <option value="ext"${c.tipo === "ext" ? " selected" : ""}>Valores (entrada estendida)</option>
+          </select>
+        </div>
+        ${c.tipo === "ext" ? `
+          <label class="sr" for="cv-${esc(c.id)}">Valores da condição ${i + 1}, separados por ponto e vírgula</label>
+          <input type="text" id="cv-${esc(c.id)}" data-campo="valores" value="${esc(c.valores.join("; "))}" placeholder="menor de 18; 18 a 65; maior de 65">` : ""}
+      </div>
+      <div class="ord">
+        <button class="icone" type="button" data-mover="-1" aria-label="Mover condição ${i + 1} para cima" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="icone" type="button" data-mover="1" aria-label="Mover condição ${i + 1} para baixo" ${i === S.condicoes.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="icone" type="button" data-remover aria-label="Remover condição ${i + 1}">✕</button>
+      </div>
+    </li>`).join("") : `<li class="vazio-lista">Nenhuma condição ainda. Pense nas perguntas que a regra de negócio faz, como “Usuário cadastrado?”.</li>`;
+
+  const la = $("#lista-acao");
+  la.innerHTML = S.acoes.length ? S.acoes.map((a, i) => `
+    <li class="item" data-tipo="acao" data-id="${esc(a.id)}">
+      <span class="num" aria-hidden="true">${i + 1}</span>
+      <div class="corpo">
+        <label class="sr" for="an-${esc(a.id)}">Nome da ação ${i + 1}</label>
+        <input type="text" id="an-${esc(a.id)}" data-campo="nome" value="${esc(a.nome)}" placeholder="Ex.: Acessar o sistema">
+      </div>
+      <div class="ord">
+        <button class="icone" type="button" data-mover="-1" aria-label="Mover ação ${i + 1} para cima" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="icone" type="button" data-mover="1" aria-label="Mover ação ${i + 1} para baixo" ${i === S.acoes.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="icone" type="button" data-remover aria-label="Remover ação ${i + 1}">✕</button>
+      </div>
+    </li>`).join("") : `<li class="vazio-lista">Nenhuma ação ainda. O que o sistema deve fazer como resultado?</li>`;
+}
+
+/* ================= render: tabela ================= */
+function colunasDaVista(R){
+  if(S.vista === "minimizada") return R.minimizadas || [];
+  if(S.vista === "simplificada") return R.viaveis;
+  return R.completas;
+}
+
+function renderTabela(R){
+  document.querySelectorAll("[data-vista]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.vista === S.vista)));
+
+  // números
+  const nums = [];
+  if(S.condicoes.length && !R.estrutura.length){
+    nums.push(`<span>Combinações <b>${R.total}</b></span>`);
+    if(R.completas.length){
+      nums.push(`<span>Inviáveis <b>${R.completas.length - R.viaveis.length}</b></span>`);
+      nums.push(`<span>Regras viáveis <b>${R.viaveis.length}</b></span>`);
+      if(R.minimizadas) nums.push(`<span>Após minimizar <b>${R.minimizadas.length}</b></span>`);
+      nums.push(`<span class="lac">Lacunas <b>${R.lacunas.length}</b></span>`);
+    }
+  }
+  $("#numeros").innerHTML = nums.join("");
+
+  const area = $("#area-tabela");
+  if(!S.condicoes.length){
+    area.innerHTML = `<div class="vazio">
+      <p>A tabela aparece aqui quando você escrever as condições e clicar em <b>Montar tabela</b>. Se quiser ver como fica antes, abra um exemplo.</p>
+      <div class="botoes">
+        <button class="btn" type="button" data-exemplo="login">Login com bloqueio</button>
+        <button class="btn" type="button" data-exemplo="frete">Frete grátis e cupom</button>
+        <button class="btn" type="button" data-exemplo="credito">Aprovação de crédito</button>
+      </div></div>`;
+    return;
+  }
+  if(R.estrutura.length){
+    area.innerHTML = `<div class="vazio"><p>Ajuste as condições e ações para montar a tabela:</p><ul class="avisos" style="text-align:left;max-width:60ch;margin:0 auto">${R.estrutura.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
+    return;
+  }
+  if(R.total > LIMITE_COMBINACOES){
+    area.innerHTML = `<div class="vazio"><p>Essas condições geram <b>${R.total}</b> combinações, acima do limite de ${LIMITE_COMBINACOES} desta ferramenta. O CTFL lembra que o número de regras cresce exponencialmente: divida a regra de negócio em tabelas menores ou priorize por risco.</p></div>`;
+    return;
+  }
+  if(S.vista === "minimizada" && !R.minimizadas){
+    area.innerHTML = `<div class="vazio"><p>${esc(R.erroMin)}</p><div class="botoes"><button class="btn" type="button" data-ir-vista="completa">Voltar para a tabela completa</button></div></div>`;
+    return;
+  }
+
+  const cols = colunasDaVista(R);
+  if(!cols.length){
+    area.innerHTML = `<div class="vazio"><p>Todas as combinações foram marcadas como inviáveis. Volte à tabela completa e desmarque o N/A das que podem acontecer.</p><div class="botoes"><button class="btn" type="button" data-ir-vista="completa">Ver tabela completa</button></div></div>`;
+    return;
+  }
+  const editavel = S.vista !== "minimizada";
+  const nC = S.condicoes.length, nA = S.acoes.length;
+
+  let h = `<div class="rolagem"><table class="dt"><thead><tr><th class="canto" colspan="2"><span class="sr">Linhas</span></th>`;
+  cols.forEach(c => {
+    const at = (S.vista === "completa" && c.chave === UI.chaveAtual) ? " atual" : "";
+    h += `<th scope="col" class="${c.inviavel ? "col-na" : ""}${at}"><span class="rid">${esc(c.rotulo)}</span>`;
+    if(S.vista === "completa") h += `<button type="button" class="btn-na" data-na="${esc(c.chave)}" aria-pressed="${c.inviavel}" aria-label="Marcar ${esc(c.rotulo)} como inviável">N/A</button>`;
+    if(S.vista === "minimizada") h += `<span class="agrupa">${c.origem.length > 1 ? "junta " : "igual a "}${c.origem.map(o => prefixo() + o).join(", ")}</span>`;
+    h += `</th>`;
+  });
+  h += `</tr></thead><tbody>`;
+
+  S.condicoes.forEach((cd, i) => {
+    h += `<tr>`;
+    if(i === 0) h += `<th class="banda" scope="rowgroup" rowspan="${nC}">Condições<small>(entradas)</small></th>`;
+    h += `<th class="rotulo" scope="row">${esc(cd.nome)}</th>`;
+    cols.forEach(c => {
+      const v = c.vals[i];
+      const at = (S.vista === "completa" && c.chave === UI.chaveAtual) ? " atual" : "";
+      h += `<td class="cond${cd.tipo === "ext" ? " ext" : ""}${v === "-" ? " irr" : ""}${c.inviavel ? " col-na" : ""}${at}">${esc(txtCond(cd, v))}</td>`;
+    });
+    h += `</tr>`;
+  });
+  S.acoes.forEach((a, j) => {
+    h += `<tr class="${j === 0 ? "sep" : ""}">`;
+    if(j === 0) h += `<th class="banda" scope="rowgroup" rowspan="${nA}">Ações<small>(saídas)</small></th>`;
+    h += `<th class="rotulo" scope="row">${esc(a.nome)}</th>`;
+    cols.forEach(c => {
+      const v = c.acoes[j];
+      const cls = v === null ? "indef" : (v ? "sim" : "nao");
+      const desc = `${a.nome} em ${c.rotulo}: ${txtAcaoLongo(v)}`;
+      const pode = editavel && !c.inviavel;
+      const at = (S.vista === "completa" && c.chave === UI.chaveAtual) ? " atual" : "";
+      h += `<td class="${c.inviavel ? "col-na" : ""}${at}"><button type="button" class="cel-acao ${cls}" ${pode ? `data-cel="${esc(c.chave)}" data-acao="${esc(a.id)}"` : "disabled"} aria-label="${esc(desc)}${pode ? ". Clique para alterar" : ""}">${esc(txtAcao(v))}</button></td>`;
+    });
+    h += `</tr>`;
+  });
+  if(!nA){
+    h += `<tr class="sep"><th class="banda">Ações<small>(saídas)</small></th><th class="rotulo" style="color:var(--tinta-2)">Adicione ações acima</th>${cols.map(() => "<td></td>").join("")}</tr>`;
+  }
+  h += `</tbody></table></div>`;
+
+  const N = NOTACOES[S.notacao];
+  h += `<div class="legenda">
+    <span><b>${esc(N.v)}</b> condição satisfeita</span>
+    <span><b>${esc(N.f)}</b> não satisfeita</span>
+    <span><b>–</b> irrelevante</span>
+    <span><b>N/A</b> combinação inviável</span>
+    <span><b>${esc(N.av)}</b> ação ocorre</span>
+    <span><b>${N.af ? esc(N.af) : "em branco"}</b>${N.af ? "" : ":"} ação não ocorre</span>
+    <span><b>?</b> a definir</span>
+  </div>`;
+  area.innerHTML = h;
+}
+
+/* ================= render: avisos ================= */
+function renderAvisos(R){
+  const it = [];
+  if(R.completas.length){
+    if(R.total > AVISO_COMBINACOES){
+      it.push(`<li>Com ${S.condicoes.length} condições a tabela completa tem ${R.total} colunas. O CTFL alerta que as regras crescem exponencialmente: use a tabela minimizada ou priorize por risco.</li>`);
+    }
+    if(R.lacunas.length){
+      const lista = R.lacunas.slice(0, 6).map(l => `<b>${esc(l.col.rotulo)}</b> (${l.faltam.map(esc).join(", ")})`).join("; ");
+      const mais = R.lacunas.length > 6 ? ` e mais ${R.lacunas.length - 6}` : "";
+      it.push(`<li class="lacuna">Resultado a definir em ${R.lacunas.length} ${R.lacunas.length === 1 ? "regra" : "regras"}: ${lista}${mais}. Se a história de usuário não responde, é uma lacuna no requisito: pergunte ao PO.</li>`);
+    }
+    if(S.vista === "minimizada" && R.minimizadas){
+      const temInv = R.completas.some(c => c.inviavel);
+      it.push(`<li class="info">As colunas M1, M2… da tabela minimizada mostram quais regras da tabela completa elas juntam. “–” indica que a condição não muda o resultado daquela coluna.${temInv ? " Combinações inviáveis podem ter sido usadas para completar um grupo, já que nunca acontecem." : ""}</li>`);
+    }
+  }
+  $("#avisos").innerHTML = it.join("");
+}
+
+/* ================= casos de teste ================= */
+function baseTestes(R){
+  // itens de cobertura = colunas viáveis da vista atual
+  if(S.vista === "minimizada") return { cols: R.minimizadas || [], tipo: "minimizada" };
+  return { cols: R.viaveis, tipo: "completa" };
+}
+function casosDeTeste(R){
+  const { cols } = baseTestes(R);
+  return cols.map((c, k) => ({
+    id: "CT" + String(k + 1).padStart(2, "0"),
+    col: c,
+    entradas: S.condicoes.map((cd, i) => ({ nome: cd.nome, valor: txtCondLongo(cd, c.vals[i]) })),
+    esperado: S.acoes.map((a, j) => ({ nome: a.nome, valor: c.acoes[j] })),
+    executado: !!S.executados[c.chave]
+  }));
+}
+
+function renderTestes(R){
+  const area = $("#area-testes");
+  const casos = casosDeTeste(R);
+  if(!casos.length){
+    area.innerHTML = `<p class="vazio-lista">${S.vista === "minimizada" && R.erroMin ? esc(R.erroMin) : "Os casos de teste aparecem quando a tabela tiver pelo menos uma regra viável."}</p>`;
+    return;
+  }
+  const feitos = casos.filter(c => c.executado).length;
+  const pct = Math.round(feitos / casos.length * 100);
+  const nomeTab = S.vista === "minimizada" ? "tabela minimizada" : "tabela completa";
+  let h = `<div class="cobertura">
+    <span class="pct">${pct}%</span>
+    <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Cobertura da tabela de decisão"><i style="width:${pct}%"></i></div>
+    <p>${feitos} de ${casos.length} colunas viáveis da ${nomeTab} exercitadas. Cobertura = colunas exercitadas ÷ colunas viáveis.</p>
+  </div>`;
+  h += `<div style="overflow-x:auto"><table class="ct"><thead><tr>
+    <th scope="col">Caso</th><th scope="col">Coluna</th><th scope="col">Dado (entradas)</th><th scope="col">Então (resultado esperado)</th><th scope="col">Executado</th>
+  </tr></thead><tbody>`;
+  casos.forEach(ct => {
+    const lac = ct.esperado.some(e => e.valor === null);
+    h += `<tr class="${ct.executado ? "feito" : ""}">
+      <td class="id">${ct.id}</td>
+      <td>${esc(ct.col.rotulo)}${ct.col.origem && ct.col.origem.length > 1 ? `<br><small style="color:var(--tinta-2)">${ct.col.origem.map(o => prefixo() + o).join(", ")}</small>` : ""}</td>
+      <td><ul>${ct.entradas.map(e => `<li>${esc(e.nome)} <b>${e.valor === null ? `<span class="irr">qualquer valor</span>` : esc(e.valor)}</b></li>`).join("")}</ul></td>
+      <td>${S.acoes.length ? `<ul>${ct.esperado.map(e => `<li>${esc(e.nome)}: <b${e.valor === null ? ' style="color:var(--rosa)"' : ""}>${esc(txtAcaoLongo(e.valor))}</b></li>`).join("")}</ul>` : `<span class="irr">sem ações cadastradas</span>`}${lac ? `<br><small style="color:var(--rosa)">Defina o resultado na tabela antes de executar.</small>` : ""}</td>
+      <td><input type="checkbox" data-exec="${esc(ct.col.chave)}" ${ct.executado ? "checked" : ""} aria-label="Marcar ${ct.id} como executado"></td>
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  area.innerHTML = h;
+}
+
+
+/* ================= modo lista (escrever condições e ações em texto) ================= */
+function listaCondicoes(){
+  return S.condicoes.map(c => c.tipo === "ext" ? c.nome + ": " + c.valores.join("; ") : c.nome).join("\n");
+}
+function listaAcoes(){ return S.acoes.map(a => a.nome).join("\n"); }
+function lerCondicao(linha){
+  const i = linha.indexOf(":");
+  if(i > 0){
+    const nome = linha.slice(0, i).trim(), resto = linha.slice(i + 1);
+    const sep = resto.includes(";") ? ";" : (resto.includes("|") ? "|" : ",");
+    const valores = resto.split(sep).map(t => t.trim()).filter(Boolean);
+    if(nome && valores.length >= 2) return { nome, tipo:"ext", valores };
+  }
+  return { nome: linha.trim(), tipo:"bool", valores:[] };
+}
+function lerLista(){
+  const linhas = t => t.split("\n").map(l => l.trim()).filter(Boolean);
+  return {
+    condicoes: linhas($("#txt-cond").value).map(lerCondicao),
+    acoes: linhas($("#txt-acao").value).map(nome => ({ nome }))
+  };
+}
+function atualizarDicaMontar(){
+  const { condicoes, acoes } = lerLista();
+  const d = $("#dica-montar");
+  if(!condicoes.length){ d.textContent = "Escreva pelo menos uma condição."; return; }
+  const total = condicoes.reduce((t, c) => t * (c.tipo === "ext" ? c.valores.length : 2), 1);
+  d.textContent = `${condicoes.length} ${condicoes.length === 1 ? "condição" : "condições"} e ${acoes.length} ${acoes.length === 1 ? "ação" : "ações"}: a tabela completa terá ${total} ${total === 1 ? "coluna" : "colunas"}.` +
+    (total > AVISO_COMBINACOES ? " É bastante: considere dividir a regra em tabelas menores." : "");
+}
+function listaMudou(){
+  return $("#txt-cond").value.trim() !== listaCondicoes().trim() || $("#txt-acao").value.trim() !== listaAcoes().trim();
+}
+function aplicarLista(){
+  const { condicoes, acoes } = lerLista();
+  const porNome = (arr, nome) => arr.find(x => x.nome.trim().toLowerCase() === nome.trim().toLowerCase());
+  // reaproveita ids pelo nome, para não perder resultados já preenchidos
+  S.condicoes = condicoes.map(c => ({ id: (porNome(S.condicoes, c.nome) || {}).id || uid(), ...c }));
+  S.acoes = acoes.map(a => ({ id: (porNome(S.acoes, a.nome) || {}).id || uid(), nome: a.nome }));
+}
+function renderModo(){
+  $("#modo-lista").hidden = UI.modo !== "lista";
+  $("#modo-itens").hidden = UI.modo !== "itens";
+  document.querySelectorAll("[data-modo]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.modo === UI.modo)));
+}
+
+/* ================= preenchimento guiado, regra a regra ================= */
+function primeiraLacuna(R, depois){
+  const n = R.completas.length;
+  for(let k = 1; k <= n; k++){
+    const i = (depois + k) % n;
+    const c = R.completas[i];
+    if(!c.inviavel && c.acoes.some(v => v === null)) return i;
+  }
+  return -1;
+}
+function abrirGuia(){
+  const R = ultimo;
+  if(!R || !R.completas.length){ aviso("Monte a tabela antes de preencher."); return; }
+  S.vista = "completa";
+  UI.guia = true;
+  const i = primeiraLacuna(R, -1);
+  UI.passo = i >= 0 ? i : 0;
+  render();
+  $("#guia").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  $("#guia button")?.focus({ preventScroll: true });
+}
+function renderGuia(R){
+  const g = $("#guia");
+  UI.chaveAtual = null;
+  if(!UI.guia || !R.completas.length || S.vista !== "completa"){ g.innerHTML = ""; UI.guia = UI.guia && R.completas.length > 0 && S.vista === "completa"; return; }
+  UI.passo = Math.min(Math.max(UI.passo, 0), R.completas.length - 1);
+  const c = R.completas[UI.passo];
+  UI.chaveAtual = c.chave;
+  const faltam = R.lacunas.length;
+  let h = `<div class="guia" role="region" aria-label="Preencher regra a regra">
+    <div>
+      <h3><span class="rid">${esc(c.rotulo)}</span> Quando… <span class="prog">${esc(S.rotulo.toLowerCase())} ${UI.passo + 1} de ${R.completas.length}, ${faltam ? `faltam ${faltam}` : "todas respondidas"}</span></h3>
+      <ul class="quando">${S.condicoes.map((cd, i) => `<li><span>${esc(cd.nome)}</span><b>${esc(txtCondLongo(cd, c.vals[i]))}</b></li>`).join("")}</ul>
+    </div>
+    <div>
+      <p class="rotulo-g">Então, o sistema deve…</p>`;
+  if(!S.acoes.length){
+    h += `<p class="dica">Adicione pelo menos uma ação para responder esta regra.</p>`;
+  }else if(c.inviavel){
+    h += `<p class="dica">Combinação marcada como impossível (N/A). Ela não vira caso de teste nem entra na cobertura.</p>`;
+  }else{
+    h += S.acoes.map((a, j) => {
+      const v = c.acoes[j];
+      return `<div class="acao-g"><span>${esc(a.nome)}</span>
+        <div class="seg" role="group" aria-label="${esc(a.nome)}">
+          <button type="button" class="sim" data-g-acao="${esc(a.id)}" data-g-val="1" aria-pressed="${v === true}">Ocorre</button>
+          <button type="button" class="nao" data-g-acao="${esc(a.id)}" data-g-val="0" aria-pressed="${v === false}">Não ocorre</button>
+        </div></div>`;
+    }).join("");
+  }
+  h += `<label class="na-g"><input type="checkbox" id="g-na" ${c.inviavel ? "checked" : ""}> Essa combinação é impossível de acontecer (N/A)</label>
+    </div>
+    <div class="nav-g">
+      <button class="btn leve" type="button" data-g-nav="-1" ${UI.passo === 0 ? "disabled" : ""}>Anterior</button>
+      <button class="btn primario" type="button" data-g-nav="1" ${UI.passo === R.completas.length - 1 ? "disabled" : ""}>Próxima regra</button>
+      ${faltam ? `<button class="btn" type="button" data-g-nav="falta">Próxima sem resposta</button>` : ""}
+      <button class="btn leve fim" type="button" data-g-fechar>Fechar</button>
+    </div>
+    ${!faltam && S.acoes.length ? `<p class="feito-g">Todas as regras viáveis têm resultado. Confira a tabela minimizada e os casos de teste.</p>` : ""}
+  </div>`;
+  g.innerHTML = h;
+}
+
+/* ================= render geral ================= */
+let ultimo = null;
+function render(){
+  const R = calcular();
+  ultimo = R;
+  renderGuia(R);
+  renderTabela(R);
+  renderAvisos(R);
+  renderTestes(R);
+  salvarLocal();
+}
+function renderTudo(){ renderEditor(); render(); }
+
+/* ================= exportação ================= */
+function nomeArquivo(ext){
+  const base = (S.titulo || "tabela-de-decisao").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tabela-de-decisao";
+  return base + "." + ext;
+}
+function baixar(conteudo, nome, tipo){
+  const blob = new Blob([conteudo], { type: tipo });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+}
+function pronto(R){
+  if(!R || !R.completas.length){ aviso("Monte a tabela antes de exportar."); return false; }
+  if(S.vista === "minimizada" && !R.minimizadas){ aviso(R.erroMin); return false; }
+  return true;
+}
+const REF_CTFL = "Técnica: teste de tabela de decisão (ISTQB CTFL v4.0.1, seção 4.2.3, objetivo FL-4.2.3, K3)";
+
+function exportarMarkdown(R){
+  const cols = colunasDaVista(R);
+  const casos = casosDeTeste(R);
+  const md = s => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+  let t = `# ${S.titulo || "Tabela de decisão"}\n\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "> " + l).join("\n") + "\n\n";
+  t += `_${REF_CTFL}_\n\n`;
+  t += `## Tabela de decisão (${S.vista === "minimizada" ? "minimizada" : S.vista === "simplificada" ? "sem inviáveis" : "completa"})\n\n`;
+  t += `| | | ${cols.map(c => c.rotulo + (c.inviavel ? " (N/A)" : "")).join(" | ")} |\n`;
+  t += `|---|---|${cols.map(() => ":-:").join("|")}|\n`;
+  S.condicoes.forEach((cd, i) => {
+    t += `| ${i === 0 ? "**Condições**" : ""} | ${md(cd.nome)} | ${cols.map(c => md(txtCond(cd, c.vals[i]))).join(" | ")} |\n`;
+  });
+  S.acoes.forEach((a, j) => {
+    t += `| ${j === 0 ? "**Ações**" : ""} | ${md(a.nome)} | ${cols.map(c => md(txtAcao(c.acoes[j]) || " ")).join(" | ")} |\n`;
+  });
+  const feitos = casos.filter(c => c.executado).length;
+  t += `\n## Casos de teste\n\nCobertura: ${feitos}/${casos.length} colunas viáveis (${casos.length ? Math.round(feitos / casos.length * 100) : 0}%)\n\n`;
+  t += `| Caso | Coluna | Dado (entradas) | Então (resultado esperado) | Executado |\n|---|---|---|---|:-:|\n`;
+  casos.forEach(ct => {
+    t += `| ${ct.id} | ${ct.col.rotulo} | ${ct.entradas.map(e => md(e.nome) + " " + (e.valor === null ? "_qualquer valor_" : "**" + md(e.valor) + "**")).join("<br>")} | ${ct.esperado.map(e => md(e.nome) + ": **" + txtAcaoLongo(e.valor) + "**").join("<br>")} | ${ct.executado ? "✔" : ""} |\n`;
+  });
+  return t;
+}
+function exportarCSV(R){
+  const cols = colunasDaVista(R);
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const linhas = [];
+  linhas.push(["", "", ...cols.map(c => c.rotulo + (c.inviavel ? " (N/A)" : ""))].map(q).join(";"));
+  S.condicoes.forEach((cd, i) => linhas.push([i === 0 ? "Condições" : "", cd.nome, ...cols.map(c => txtCond(cd, c.vals[i]))].map(q).join(";")));
+  S.acoes.forEach((a, j) => linhas.push([j === 0 ? "Ações" : "", a.nome, ...cols.map(c => txtAcao(c.acoes[j]))].map(q).join(";")));
+  linhas.push("");
+  linhas.push(["Caso", "Coluna", ...S.condicoes.map(c => c.nome), ...S.acoes.map(a => "Esperado: " + a.nome), "Executado"].map(q).join(";"));
+  casosDeTeste(R).forEach(ct => linhas.push([ct.id, ct.col.rotulo, ...ct.entradas.map(e => e.valor === null ? "qualquer valor" : e.valor), ...ct.esperado.map(e => txtAcaoLongo(e.valor)), ct.executado ? "sim" : "não"].map(q).join(";")));
+  linhas.push("");
+  linhas.push(q(REF_CTFL));
+  return "\uFEFF" + linhas.join("\r\n");
+}
+function exportarGherkin(R){
+  const casos = casosDeTeste(R);
+  const cel = s => String(s).replace(/\|/g, "\\|");
+  let t = `# language: pt\n# ${REF_CTFL}\n\nFuncionalidade: ${S.titulo || "Regra de negócio"}\n`;
+  if(S.historia.trim()) t += S.historia.trim().split("\n").map(l => "  " + l).join("\n") + "\n";
+  t += `\n  Esquema do Cenário: ${S.titulo || "Regras de decisão"} - <coluna>\n`;
+  S.condicoes.forEach((cd, i) => t += `    ${i === 0 ? "Dado" : "E"} que "${cd.nome.replace(/"/g, "'")}" é <${cd.nome.replace(/[<>]/g, "")}>\n`);
+  S.acoes.forEach((a, j) => t += `    ${j === 0 ? "Então" : "E"} "${a.nome.replace(/"/g, "'")}" deve ser <${a.nome.replace(/[<>]/g, "")}>\n`);
+  t += `\n    Exemplos:\n`;
+  const cab = ["coluna", ...S.condicoes.map(c => c.nome.replace(/[<>]/g, "")), ...S.acoes.map(a => a.nome.replace(/[<>]/g, ""))];
+  const linhas = casos.map(ct => [ct.col.rotulo, ...ct.entradas.map(e => e.valor === null ? "qualquer valor" : e.valor), ...ct.esperado.map(e => e.valor === null ? "A DEFINIR" : (e.valor ? "Sim" : "Não"))]);
+  const larg = cab.map((c, i) => Math.max(c.length, ...linhas.map(l => String(l[i]).length)));
+  const fmt = l => "      | " + l.map((v, i) => cel(v).padEnd(larg[i])).join(" | ") + " |\n";
+  t += fmt(cab);
+  linhas.forEach(l => t += fmt(l));
+  return t;
+}
+function textoCasos(R){
+  return casosDeTeste(R).map(ct =>
+    `${ct.id} (${ct.col.rotulo})\n` +
+    ct.entradas.map((e, i) => `  ${i === 0 ? "Dado" : "E"} ${e.nome} ${e.valor === null ? "qualquer valor" : e.valor}`).join("\n") + "\n" +
+    ct.esperado.map((e, i) => `  ${i === 0 ? "Então" : "E"} ${e.nome}: ${txtAcaoLongo(e.valor)}`).join("\n")
+  ).join("\n\n");
+}
+
+/* ================= toast ================= */
+let tt = null;
+function aviso(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+/* ================= eventos ================= */
+function lista(tipo){ return tipo === "cond" ? S.condicoes : S.acoes; }
+
+$("#titulo").addEventListener("input", e => { S.titulo = e.target.value; salvarLocal(); });
+$("#historia").addEventListener("input", e => { S.historia = e.target.value; salvarLocal(); });
+$("#notacao").addEventListener("change", e => { S.notacao = e.target.value; render(); });
+$("#rotulo").addEventListener("change", e => { S.rotulo = e.target.value; render(); });
+
+$("#add-cond").addEventListener("click", () => {
+  S.condicoes.push({ id: uid(), nome: "", tipo: "bool", valores: [] });
+  renderTudo();
+  const ins = document.querySelectorAll("#lista-cond input[data-campo=nome]");
+  ins[ins.length - 1]?.focus();
+});
+$("#add-acao").addEventListener("click", () => {
+  S.acoes.push({ id: uid(), nome: "" });
+  renderTudo();
+  const ins = document.querySelectorAll("#lista-acao input[data-campo=nome]");
+  ins[ins.length - 1]?.focus();
+});
+
+document.addEventListener("input", e => {
+  const li = e.target.closest(".item"); if(!li) return;
+  const item = lista(li.dataset.tipo).find(x => x.id === li.dataset.id); if(!item) return;
+  const campo = e.target.dataset.campo;
+  if(campo === "nome") item.nome = e.target.value;
+  if(campo === "valores") item.valores = e.target.value.split(";").map(s => s.trim()).filter((s, i, arr) => s !== "" || i < arr.length - 1);
+  render();
+});
+document.addEventListener("change", e => {
+  const li = e.target.closest(".item");
+  if(li && e.target.dataset.campo === "tipo"){
+    const item = S.condicoes.find(x => x.id === li.dataset.id);
+    item.tipo = e.target.value;
+    if(item.tipo === "ext" && item.valores.length < 2) item.valores = ["Partição 1", "Partição 2"];
+    renderTudo();
+    if(item.tipo === "ext") document.getElementById("cv-" + item.id)?.select();
+    return;
+  }
+  if(li && e.target.dataset.campo === "valores"){
+    const item = S.condicoes.find(x => x.id === li.dataset.id);
+    item.valores = item.valores.filter(s => s !== "");
+    e.target.value = item.valores.join("; ");
+    render();
+    return;
+  }
+  if(e.target.dataset.exec !== undefined){
+    const k = e.target.dataset.exec;
+    if(e.target.checked) S.executados[k] = true; else delete S.executados[k];
+    render();
+  }
+});
+
+
+$("#txt-cond").addEventListener("input", atualizarDicaMontar);
+$("#txt-acao").addEventListener("input", atualizarDicaMontar);
+$("#btn-montar").addEventListener("click", () => {
+  const { condicoes } = lerLista();
+  if(!condicoes.length){ aviso("Escreva pelo menos uma condição."); $("#txt-cond").focus(); return; }
+  aplicarLista();
+  renderTudo();
+  const R = ultimo;
+  if(R.estrutura.length || R.total > LIMITE_COMBINACOES){ $("#t-tab").scrollIntoView({ block:"start" }); return; }
+  if(S.acoes.length && R.lacunas.length) abrirGuia();
+  else $("#t-tab").scrollIntoView({ block:"start" });
+  aviso("Tabela montada.");
+});
+$("#btn-guia").addEventListener("click", abrirGuia);
+document.addEventListener("change", e => {
+  if(e.target.id !== "g-na") return;
+  const k = UI.chaveAtual; if(!k) return;
+  const r = S.regras[k] || (S.regras[k] = { acoes:{} });
+  r.inviavel = e.target.checked;
+  render();
+  $("#g-na")?.focus();
+});
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+
+  if(b.dataset.modo){
+    if(b.dataset.modo === UI.modo) return;
+    if(UI.modo === "lista" && listaMudou() && lerLista().condicoes.length){ aplicarLista(); }
+    UI.modo = b.dataset.modo;
+    renderTudo();
+    return;
+  }
+  if(b.dataset.gAcao){
+    const k = UI.chaveAtual; if(!k) return;
+    const r = S.regras[k] || (S.regras[k] = { acoes:{} });
+    r.acoes = r.acoes || {};
+    r.acoes[b.dataset.gAcao] = b.dataset.gVal === "1";
+    render();
+    document.querySelector(`[data-g-acao="${CSS.escape(b.dataset.gAcao)}"][data-g-val="${b.dataset.gVal}"]`)?.focus();
+    return;
+  }
+  if(b.dataset.gNav){
+    const R = ultimo;
+    if(b.dataset.gNav === "falta"){ const i = primeiraLacuna(R, UI.passo); if(i >= 0) UI.passo = i; }
+    else UI.passo += Number(b.dataset.gNav);
+    render();
+    const alvo = document.querySelector(`#guia [data-g-nav="${b.dataset.gNav}"]:not([disabled])`) || $("#guia [data-g-nav='-1']");
+    alvo?.focus();
+    return;
+  }
+  if(b.hasAttribute("data-g-fechar")){ UI.guia = false; render(); $("#btn-guia").focus(); return; }
+
+  if(b.hasAttribute("data-remover") || b.dataset.mover){
+    const li = b.closest(".item"); const arr = lista(li.dataset.tipo);
+    const i = arr.findIndex(x => x.id === li.dataset.id);
+    if(b.hasAttribute("data-remover")){ arr.splice(i, 1); }
+    else{ const j = i + Number(b.dataset.mover); if(j >= 0 && j < arr.length){ [arr[i], arr[j]] = [arr[j], arr[i]]; } }
+    renderTudo();
+    return;
+  }
+  if(b.dataset.vista){ S.vista = b.dataset.vista; if(S.vista !== "completa") UI.guia = false; render(); return; }
+  if(b.dataset.irVista){ S.vista = b.dataset.irVista; render(); return; }
+  if(b.dataset.exemplo){ carregarExemplo(b.dataset.exemplo); return; }
+
+  if(b.dataset.na){
+    const k = b.dataset.na;
+    const r = S.regras[k] || (S.regras[k] = { acoes:{} });
+    r.inviavel = !r.inviavel;
+    render();
+    document.querySelector(`[data-na="${CSS.escape(k)}"]`)?.focus();
+    return;
+  }
+  if(b.dataset.cel){
+    const k = b.dataset.cel, a = b.dataset.acao;
+    const r = S.regras[k] || (S.regras[k] = { acoes:{} });
+    r.acoes = r.acoes || {};
+    const atual = (a in r.acoes) ? r.acoes[a] : null;
+    // ciclo: a definir → ocorre → não ocorre → a definir
+    if(atual === null) r.acoes[a] = true;
+    else if(atual === true) r.acoes[a] = false;
+    else delete r.acoes[a];
+    render();
+    document.querySelector(`[data-cel="${CSS.escape(k)}"][data-acao="${CSS.escape(a)}"]`)?.focus();
+    return;
+  }
+  if(b.dataset.exp){
+    const R = ultimo;
+    const tipo = b.dataset.exp;
+    if(tipo === "imprimir"){ window.print(); return; }
+    if(!pronto(R)) return;
+    if(tipo === "md"){ baixar(exportarMarkdown(R), nomeArquivo("md"), "text/markdown;charset=utf-8"); aviso("Markdown exportado."); }
+    if(tipo === "csv"){ baixar(exportarCSV(R), nomeArquivo("csv"), "text/csv;charset=utf-8"); aviso("CSV exportado."); }
+    if(tipo === "feature"){ baixar(exportarGherkin(R), nomeArquivo("feature"), "text/plain;charset=utf-8"); aviso("Gherkin exportado."); }
+    if(tipo === "copiar"){
+      const txt = textoCasos(R);
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+        .then(() => aviso("Casos de teste copiados."))
+        .catch(() => aviso("Não foi possível copiar. Use a exportação em Markdown."));
+    }
+  }
+});
+
+function carregarExemplo(nome){
+  const temDados = S.condicoes.length || S.acoes.length;
+  if(temDados && !confirm("Carregar o exemplo substitui a tabela atual. Continuar?")){ $("#sel-exemplo").value = ""; return; }
+  S = EXEMPLOS[nome]();
+  UI.guia = false;
+  $("#sel-exemplo").value = "";
+  renderTudo();
+  aviso("Exemplo carregado.");
+}
+$("#sel-exemplo").addEventListener("change", e => { if(e.target.value) carregarExemplo(e.target.value); });
+
+$("#btn-nova").addEventListener("click", () => {
+  if((S.condicoes.length || S.acoes.length) && !confirm("Começar uma tabela nova apaga a atual deste navegador. Salve o projeto antes se quiser guardá-lo. Continuar?")) return;
+  S = estadoVazio(); UI.guia = false; UI.modo = "lista"; renderTudo(); $("#txt-cond").focus();
+});
+$("#btn-salvar").addEventListener("click", () => {
+  baixar(JSON.stringify({ formato: "tabela-decisao-ctfl", versao: 1, ...S }, null, 2), nomeArquivo("json"), "application/json");
+  aviso("Projeto salvo.");
+});
+$("#btn-abrir").addEventListener("click", () => $("#arquivo").click());
+$("#arquivo").addEventListener("change", e => {
+  const f = e.target.files[0]; if(!f) return;
+  const leitor = new FileReader();
+  leitor.onload = () => {
+    try{
+      const novo = normalizar(JSON.parse(leitor.result));
+      if(!novo) throw new Error();
+      S = novo; UI.guia = false; renderTudo(); aviso("Projeto aberto.");
+    }catch(err){ aviso("Esse arquivo não é um projeto desta ferramenta."); }
+    e.target.value = "";
+  };
+  leitor.readAsText(f);
+});
+
+renderTudo();
+})();
+</script>
+</body>
+</html>
